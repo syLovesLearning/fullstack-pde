@@ -1,0 +1,11 @@
+{
+  "downloads_dir": "~/Downloads",
+  "zip_patterns": [
+    "biz-workbench-safe-sync",
+    "pde-frontend-scaffold",
+    "biz-workbench-scaffold",
+    "pde-sync"
+  ],
+  "frontend_target_dir": "/Users/shenyang/Desktop/Ai study/biz-workbench/frontend",
+  "backend_target_dir": "/Users/shenyang/Desktop/Ai study/biz-workbench/backend"
+}

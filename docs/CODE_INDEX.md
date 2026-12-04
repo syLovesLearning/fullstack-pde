@@ -1,0 +1,66 @@
+# CODE_INDEX.md — Auto-Generated Structural Map (Agent-Readable)
+
+> Do NOT edit manually. Run `python3 scripts/gen_code_index.py` after file/symbol changes.
+
+## Backend (`backend/src/`)
+
+| File | Exports | Internal Deps | Summary |
+| :--- | :--- | :--- | :--- |
+| `backend/src/api/auth.py` | dev_login, register, login, get_me, passcode_login, get_auth_mode | src.api.deps, src.config, src.repositories.user_repo, src.schemas.auth | 鉴权接口：支持开发一键登录、个人密钥门禁、正式注册与密码登录。 |
+| `backend/src/api/deps.py` | create_access_token, get_user_repo, get_pde_repo, get_pde_service, get_pde_ai_service, get_current_auth, require_writable | src.config, src.repositories.pde_repo, src.repositories.user_repo, src.schemas.auth, src.services.pde_ai_service, src.services.pde_service | FastAPI 依赖注入装配与 JWT 鉴权。 |
+| `backend/src/api/pde.py` | list_projects, create_project, update_project, delete_project, list_pages, create_page, save_page, delete_page, list_page_versions, create_page_version, rollback_page_version, ai_modify_page, create_page_from_image, stream_page_from_image, export_frontend_zip, sync_to_local_workspace | src.api.deps, src.schemas.auth, src.schemas.pde, src.services.pde_ai_service, src.services.pde_service | PDE 项目、页面契约、历史版本快照与 AI Patch REST 接口。 |
+| `backend/src/config.py` | Settings | - | 全局配置：优先向上查找 .env；找不到时回落到 backend/.env，保证启动目录无关。 |
+| `backend/src/infra/http_client.py` | create_http_client, close_http_client | - | 全局异步 HTTPX 客户端生命周期管理（供 LLM / 视觉模型长耗时调用复用连接池）。 |
+| `backend/src/infra/migrate.py` | run_migrate | src.config | 跨平台数据库自动建库与建表脚本：初始化 PG_DSN 并执行 init_db.sql。 |
+| `backend/src/infra/postgres.py` | create_pg_pool, close_pg_pool | - | PostgreSQL 异步连接池生命周期管理（psycopg3）。 |
+| `backend/src/main.py` | lifespan, catch_exceptions_middleware, health | src.api, src.config, src.infra.http_client, src.infra.postgres, src.repositories.pde_repo | FastAPI 应用入口：通过 lifespan 托管单库 PostgreSQL / HTTPX 连接池与全局异常日志。 |
+| `backend/src/repositories/pde_repo.py` | PdeRepo | - | PDE 项目、页面契约与历史版本快照数据仓库（显式异步 SQL，无 ORM）。 |
+| `backend/src/repositories/user_repo.py` | UserRepo | - | 用户与权限数据仓库（支持角色、分组与 PBKDF2 密码校验）。 |
+| `backend/src/schemas/auth.py` | AuthContext, DevLoginRequest, RegisterRequest, LoginRequest, PasscodeLoginRequest | - | 鉴权上下文与登录注册请求模型。 |
+| `backend/src/schemas/pde.py` | PdeProjectCreate, PdeProjectUpdate, PdePageUpsert, PdeVersionCreate, PdeAiModifyRequest, PdeAiModifyResponse, PdeFromImageRequest, PdeFromImageResponse | - | PDE 项目、页面契约、历史版本快照与 AI Ops 请求模型。 |
+| `backend/src/services/pde_ai_service.py` | prune_schema_for_llm, PdeAiService | src.config, src.schemas.pde | PDE AI 修改服务：按页面类型裁剪 JSON、注入声明式 Ops 规范、调用 LLM 生成 ops[]（无 Key 时规则兜底）。 |
+| `backend/src/services/pde_seed.py` | build_default_pages | - | PDE 默认演示种子数据：与前端 PDE v1.5 四类画布模板保持一致。 |
+| `backend/src/services/pde_service.py` | PdeService | src.repositories.pde_repo, src.schemas.pde, src.services.pde_seed | PDE 业务编排服务：默认演示项目自动初始化、页面持久化与版本快照回滚。 |
+
+## Frontend (`frontend/src/`)
+
+| File | Exports / Component |
+| :--- | :--- |
+| `frontend/src/App.vue` | App |
+| `frontend/src/api/client.ts` | UserInfo, AuthResponse, apiUrl, apiRequest, fetchAuthMode, devLogin, passcodeLogin, loginUser, registerUser, fetchMe |
+| `frontend/src/api/pdeClient.ts` | AiModifyResult, listPdeProjects, createPdeProject, updatePdeProject, deletePdeProject, listPdePages, savePdePage, deletePdePage, listPageVersions, createPageVersion, rollbackPageVersion, aiModifyPdePage, createPageFromImage |
+| `frontend/src/components/AdminCanvas.vue` | AdminCanvas |
+| `frontend/src/components/AiChatDrawer.vue` | AiChatDrawer |
+| `frontend/src/components/ApiTester.vue` | ApiTester |
+| `frontend/src/components/CodegenPreviewModal.vue` | CodegenPreviewModal |
+| `frontend/src/components/DemoPreviewModal.vue` | DemoPreviewModal |
+| `frontend/src/components/FlowCanvas.vue` | FlowCanvas |
+| `frontend/src/components/PageMenuSidebar.vue` | PageMenuSidebar |
+| `frontend/src/components/PasscodeGate.vue` | PasscodeGate |
+| `frontend/src/components/PdeProjectManager.vue` | PdeProjectManager |
+| `frontend/src/components/ScreenCanvas.vue` | ScreenCanvas |
+| `frontend/src/components/VersionDiffBody.vue` | VersionDiffBody |
+| `frontend/src/components/VersionDiffModal.vue` | VersionDiffModal |
+| `frontend/src/components/panels/BlockConfigPanel.vue` | BlockConfigPanel |
+| `frontend/src/components/panels/DomainModelPanel.vue` | DomainModelPanel |
+| `frontend/src/components/panels/FieldUiPropsEditor.vue` | FieldUiPropsEditor |
+| `frontend/src/components/panels/PageMetaPanel.vue` | PageMetaPanel |
+| `frontend/src/components/panels/WorkflowConfigPanel.vue` | WorkflowConfigPanel |
+| `frontend/src/data/blockTemplates.ts` | BlockTemplateItem, BLOCK_TEMPLATES, createBlockFromTemplate |
+| `frontend/src/data/buttonPresets.ts` | ButtonPresetTpl, BUTTON_PRESETS |
+| `frontend/src/data/defaultPages.ts` | defaultPages |
+| `frontend/src/data/elementComponentCatalog.ts` | ElementComponentMeta, ELEMENT_COMPONENT_CATALOG, getComponentMeta |
+| `frontend/src/main.ts` | - |
+| `frontend/src/types/pde.ts` | FieldOptionItem, UiComponentProps, GridRect, FieldEventRule, ButtonActionConfig, ActionButtonItem, ApiSourceSpec, ComputeSpec, EntityField, PdeBlock, WorkflowNode, WorkflowEdge, PdeSchema, PdeProjectItem, PdePageRecord, PdeVersionItem |
+| `frontend/src/utils/actionRunner.ts` | PageRuntimeContext, runFieldEvents, runButtonAction, runComputedFields, isFieldReadonly, runOnLoadApiFields |
+| `frontend/src/utils/aiMockModifier.ts` | applySimulatedAiInstruction |
+| `frontend/src/utils/backendExporter.ts` | toEntitySlug, toTableName, toClassName, generateBackendPageFiles, generateBackendProjectBundle |
+| `frontend/src/utils/frontendExporter.ts` | GeneratedFileMap, generateCoreRuntimeFiles, HttpRequestOptions, pdeHttpRequest, PdePageProps, PdePageContext, usePdePage, installPdeErrorLocator, PageNodeBundle, generatePageTriplet, buildPageNodeBundle, use, generateModuleFolderBundles, generatedRoutes, generateStarterShellFiles, generateProjectScaffoldBundle, generateSafeIncrementalBundle |
+| `frontend/src/utils/htmlExporter.ts` | exportStandaloneHtml |
+| `frontend/src/utils/mockApiEngine.ts` | MockApiLog, generateSingleMockRow, generateMockDataset, extractPageEndpoints, simulateMockApiCall, simulateFieldInitApi |
+| `frontend/src/utils/pdeOpsApplier.ts` | PdeOp, PdeHighlights, validatePdeSchema, computeHighlights, diffPdeSchema, syncChildFieldsFromParent, applyPdeOps |
+| `frontend/src/utils/reusableFields.ts` | ReusableFieldPreset, listReusablePresets, saveReusablePreset, deleteReusablePreset |
+| `frontend/src/utils/schemaVersionDiff.ts` | DiffPatchItem, LineDiffRow, SchemaDiffReport, computeLineDiff, diffPageSchemas, applySelectedPatches |
+| `frontend/src/views/PdeStudioView.vue` | PdeStudioView |
+| `frontend/src/views/SqlFieldImportView.vue` | SqlFieldImportView |
+| `frontend/src/views/VisionImportView.vue` | VisionImportView |
