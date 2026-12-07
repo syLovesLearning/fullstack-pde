@@ -62,6 +62,14 @@
       <div class="bind-head">
         <label>绑定字段 ({{ selectedCount }}/{{ availableFields.length }})</label>
         <div class="bind-ops">
+          <button type="button" class="mini-op" title="按字段契约顺序重排已勾选字段" @click="alignFieldsOrder">按契约排序</button>
+          <template v-if="syncSourceBlocks.length > 0">
+            <select v-model="syncTargetId" class="sync-sel" title="选择同步源区块">
+              <option v-for="b in syncSourceBlocks" :key="b.id" :value="b.id">{{ b.title || b.type }}</option>
+            </select>
+            <button type="button" class="mini-op" title="保留已勾选字段，按源区块顺序追加缺失字段" @click="syncFromBlock(syncTargetId, 'append')">增量同步</button>
+            <button type="button" class="mini-op" title="以源区块字段列表完全覆盖当前勾选" @click="syncFromBlock(syncTargetId, 'replace')">覆盖同步</button>
+          </template>
           <button type="button" class="mini-op" @click="selectAllFields">全选</button>
           <button type="button" class="mini-op" @click="clearAllFields">清空</button>
           <button type="button" class="mini-op save-reuse" title="将当前已勾选字段存为复用模板" @click="saveBlockFieldsAsPreset">☆ 存为复用</button>
@@ -141,12 +149,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { BUTTON_PRESETS } from '../../data/buttonPresets';
 import { saveReusablePreset } from '../../utils/reusableFields';
 import type { EntityField, PdeBlock } from '../../types/pde';
 
-const props = defineProps<{ block?: PdeBlock; availableFields: EntityField[] }>();
+const props = defineProps<{ block?: PdeBlock; availableFields: EntityField[]; allBlocks?: PdeBlock[] }>();
 const selectedPresetIdx = ref(0);
 const fieldQuery = ref('');
 
@@ -188,6 +196,46 @@ const addPresetBtn = () => {
   props.block.props.buttons.push({ ...structuredClone(tpl.button), id: `btn_${Date.now().toString().slice(-4)}` });
 };
 const listKey = () => (props.block?.type === 'DataTable' ? 'columns' : props.block?.type === 'FormSection' ? 'formFields' : props.block?.type === 'DetailCard' ? 'displayFields' : 'fields');
+const getBlockFieldKeys = (b: PdeBlock): string[] => {
+  const key = b.type === 'DataTable' ? 'columns' : b.type === 'FormSection' ? 'formFields' : b.type === 'DetailCard' ? 'displayFields' : 'fields';
+  const raw = b.props?.[key];
+  return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
+};
+const syncTargetId = ref('');
+const syncSourceBlocks = computed(() =>
+  (props.allBlocks || []).filter(
+    (b) => b.id !== props.block?.id && ['FilterBar', 'DataTable', 'FormSection', 'DetailCard'].includes(b.type) && getBlockFieldKeys(b).length > 0,
+  ),
+);
+watch(syncSourceBlocks, (list) => {
+  if (!list.some((b) => b.id === syncTargetId.value)) syncTargetId.value = list[0]?.id || '';
+}, { immediate: true });
+const syncFromBlock = (sourceBlockId: string, mode: 'append' | 'replace') => {
+  if (!props.block) return;
+  const src = syncSourceBlocks.value.find((b) => b.id === sourceBlockId) || syncSourceBlocks.value[0];
+  if (!src) return;
+  const keys = getBlockFieldKeys(src);
+  const k = listKey();
+  if (mode === 'replace') {
+    props.block.props[k] = [...keys];
+    return;
+  }
+  const current: string[] = props.block.props[k] || [];
+  const merged = [...current];
+  for (const key of keys) {
+    if (!merged.includes(key)) merged.push(key);
+  }
+  props.block.props[k] = merged;
+};
+const alignFieldsOrder = () => {
+  if (!props.block) return;
+  const k = listKey();
+  const current: string[] = props.block.props[k] || [];
+  const checked = new Set(current);
+  const ordered = props.availableFields.map((f) => f.key).filter((key) => checked.has(key));
+  const extra = current.filter((key) => !ordered.includes(key));
+  props.block.props[k] = [...ordered, ...extra];
+};
 const filteredFields = computed(() => {
   const q = fieldQuery.value.trim().toLowerCase();
   if (!q) return props.availableFields;
@@ -238,7 +286,8 @@ input, select { width: 100%; padding: 5px 8px; border: 1px solid #cbd5e1; border
 .mini-add { border: 1px solid #cbd5e1; background: #fff; color: #2563eb; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
 .del-sm { border: none; background: #fee2e2; color: #dc2626; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 11px; }
 .bind-head { display: flex; justify-content: space-between; align-items: center; }
-.bind-ops { display: flex; gap: 4px; }
+.bind-ops { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.bind-ops .sync-sel { width: auto; max-width: 130px; min-width: 84px; flex: 0 1 auto; }
 .mini-op { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 4px; padding: 1px 6px; font-size: 11px; cursor: pointer; }
 .mini-op:hover { background: #eff6ff; color: #2563eb; }
 .save-reuse { border-color: #f59e0b; color: #b45309; background: #fffbeb; }

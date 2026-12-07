@@ -9,7 +9,7 @@ max_files: 3
 ---
 # 002a-block-field-sync
 
-- **状态**：Approved
+- **状态**：InReview
 - **提出日期**：2026-12-07
 - **责任分工**：规约 / 考卷 / Review = Gemini ｜ 编码 / 单测 / `verify.py` = ZCode
 
