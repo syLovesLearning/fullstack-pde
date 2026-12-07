@@ -5,7 +5,7 @@ import type { SqlColumnDef, SqlRelationDef, SqlTableDef } from './sqlDdlParser';
 /** 解析器产出的 'date-picker' 归一化为契约内的 'date'。 */
 const normalizeComp = (c: string): UiComponentType => (c === 'date-picker' ? 'date' : c) as UiComponentType;
 
-/** 单列 → EntityField：命中 N:1（源表.源字段）时自动升级为 select + external_api 下拉参照。 */
+/** 单列 → EntityField：命中 N:1（源表.源字段）时升级为 relation_picker 主数据弹窗选择 + external_api 参照。 */
 function toEntityField(col: SqlColumnDef, ownerTable: string, relations: SqlRelationDef[]): EntityField {
   const field: EntityField = {
     key: col.key,
@@ -18,7 +18,13 @@ function toEntityField(col: SqlColumnDef, ownerTable: string, relations: SqlRela
     (r) => r.relation_type === 'N:1' && r.source_table === ownerTable && r.source_field === col.key,
   );
   if (rel) {
-    field.uiComponent = 'select';
+    // 006b: 命中 N:1 时由原 'select' 下拉升级为 relation_picker 主数据弹窗（保留 apiSource 定义）
+    field.uiComponent = 'relation_picker';
+    field.uiProps = {
+      relationTargetTable: rel.target_table,
+      relationValueField: rel.target_field || 'id',
+      relationDisplayField: rel.display_field || 'name',
+    };
     field.sourceType = 'external_api';
     field.apiSource = {
       method: 'GET',

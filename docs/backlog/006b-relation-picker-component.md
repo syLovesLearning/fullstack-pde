@@ -13,7 +13,7 @@ max_files: 7
 
 # 006b：N:1 关联主数据弹窗选择器组件（relation_picker）全链路
 
-- **状态**：Approved  
+- **状态**：InReview  
 - **分支**：`feat/006b-relation-picker-component`  
 - **优先级**：P1
 
