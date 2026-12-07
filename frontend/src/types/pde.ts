@@ -136,6 +136,19 @@ export interface ButtonActionConfig {
   hookSignatureHint?: string;
 }
 
+/** 008b1: 字段级 RBAC 权限（按分组裁剪可看/可改；空 = 不限制，向后兼容）。 */
+export interface FieldPermissionSpec {
+  readGroups?: string[];
+  writeGroups?: string[];
+}
+
+/** 008b1: 按钮级 RBAC 权限（角色/分组白名单与权限点编码，如 order:approve）。 */
+export interface ButtonPermissionSpec {
+  allowRoles?: string[];
+  allowGroups?: string[];
+  permissionCode?: string;
+}
+
 export interface ActionButtonItem {
   id: string;
   label: string;
@@ -146,6 +159,8 @@ export interface ActionButtonItem {
   actionConfig?: ButtonActionConfig;
   /** 007a: 可见状态 value 列表（空/缺省 = 所有状态可见）。 */
   visibleWhenStatus?: string[];
+  /** 008b1: 按钮级 RBAC 权限（allowRoles 白名单与 permissionCode 权限点）。 */
+  permissions?: ButtonPermissionSpec;
 }
 
 export interface ApiSourceSpec {
@@ -185,6 +200,8 @@ export interface EntityField {
   statusState?: FieldStatusState;
   statusNote?: string;
   events?: FieldEventRule[];
+  /** 008b1: 字段级 RBAC 权限（readGroups 可看 / writeGroups 可改；空 = 不限制）。 */
+  permissions?: FieldPermissionSpec;
 }
 
 export interface PdeBlock {
@@ -226,6 +243,8 @@ export interface PdeSchema {
     prdSummary: string;
     /** 007a: 绑定的审批流页面 pageId（admin/form 页绑定同项目 flow 页）。 */
     boundWorkflowPageId?: string;
+    /** 008b1: 页面级 RBAC 门禁（可访问角色/分组白名单；空 = 不限制）。 */
+    permissions?: { allowRoles?: string[]; allowGroups?: string[] };
   };
   domainModel: {
     entities: Array<{

@@ -13,6 +13,7 @@
       @hooks-loaded="handleHooksLoaded"
       @apply-local-schema="handleApplyLocalSchema"
     />
+    <PermissionMatrixModal v-if="showPermMatrixModal" :page="currentPage" :role="role" @close="showPermMatrixModal = false" />
     <PageMenuSidebar
       :pages="pages"
       :active-page-id="activePageId"
@@ -67,6 +68,7 @@
             保存页面
           </button>
           <button @click="showVersionModal = true">🕒 版本 / Diff ({{ versions.length }})</button>
+          <button @click="showPermMatrixModal = true">🔐 权限矩阵</button>
           <button class="demo-launch-btn" @click="showDemoModal = true">▶ 演示 / Mock</button>
           <button class="codegen-launch-btn" @click="showCodegenModal = true">⚡ 生成 Vue3 代码</button>
           <button v-if="role !== 'readonly'" @click="showReverseSyncModal = true">⇄ 反向同步</button>
@@ -196,6 +198,7 @@ import DemoPreviewModal from '../components/DemoPreviewModal.vue'
 import CodegenPreviewModal from '../components/CodegenPreviewModal.vue'
 import VersionDiffModal from '../components/VersionDiffModal.vue'
 import ReverseSyncModal from '../components/ReverseSyncModal.vue'
+import PermissionMatrixModal from '../components/PermissionMatrixModal.vue'
 import AiChatDrawer, { type AiChatLogItem } from '../components/AiChatDrawer.vue'
 import FlowCanvas from '../components/FlowCanvas.vue'
 import PageMenuSidebar from '../components/PageMenuSidebar.vue'
@@ -241,6 +244,7 @@ const showDemoModal = ref(false)
 const showCodegenModal = ref(false)
 const showVersionModal = ref(false)
 const showReverseSyncModal = ref(false)
+const showPermMatrixModal = ref(false)
 const scannedHooks = ref<Array<{ name: string; source_file: string; signature?: string }>>([])
 const handleSyncMockData = (rows: Record<string, any>[]) => {
   const eid = primaryEntity.value?.entityId || 'ent_default'
