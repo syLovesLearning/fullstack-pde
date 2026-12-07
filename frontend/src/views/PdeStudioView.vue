@@ -3,6 +3,16 @@
     <DemoPreviewModal v-if="showDemoModal" :current-page="currentPage" :all-pages="pages" :project-dicts="projectDicts" :role="role" @close="showDemoModal = false" @sync-mock-data="handleSyncMockData" />
     <CodegenPreviewModal v-if="showCodegenModal" :token="token" :current-page="currentPage" :all-pages="pages" :project-dicts="projectDicts" @close="showCodegenModal = false" />
     <VersionDiffModal v-if="showVersionModal" :current-page="currentPage" :all-pages="pages" :versions="versions" :role="role" @close="showVersionModal = false" @create-snapshot="handleCreateSnapshot" @rollback="handleRollback" @apply-patched-schema="handleApplyPatchedSchema" />
+    <ReverseSyncModal
+      v-if="showReverseSyncModal"
+      :token="token"
+      :current-page="currentPage"
+      :all-pages="pages"
+      :role="role"
+      @close="showReverseSyncModal = false"
+      @hooks-loaded="handleHooksLoaded"
+      @apply-local-schema="handleApplyLocalSchema"
+    />
     <PageMenuSidebar
       :pages="pages"
       :active-page-id="activePageId"
@@ -59,6 +69,7 @@
           <button @click="showVersionModal = true">🕒 版本 / Diff ({{ versions.length }})</button>
           <button class="demo-launch-btn" @click="showDemoModal = true">▶ 演示 / Mock</button>
           <button class="codegen-launch-btn" @click="showCodegenModal = true">⚡ 生成 Vue3 代码</button>
+          <button v-if="role !== 'readonly'" @click="showReverseSyncModal = true">⇄ 反向同步</button>
           <button class="primary" @click="exportStandaloneHtml(currentPage)">导出 HTML</button>
         </div>
       </header>
@@ -128,6 +139,7 @@
                 :block="activeBlock"
                 :available-fields="primaryEntity?.fields || []"
                 :all-blocks="currentPage.blocks"
+                :available-hooks="scannedHooks"
               />
             </template>
             <DomainModelPanel v-else-if="activeTab === 'domain'" :entity="primaryEntity" :pages="pages" :current-page="currentPage" :blocks="currentPage.blocks" :project-dicts="projectDicts" :focused-field-key="focusedFieldKey" :focus-seq="focusSeq" :can-sync-parent="Boolean(currentPage.meta.parentPageId && role !== 'readonly')" @sync-from-parent="handleSyncFromParent" />
@@ -183,6 +195,7 @@ import AdminCanvas from '../components/AdminCanvas.vue'
 import DemoPreviewModal from '../components/DemoPreviewModal.vue'
 import CodegenPreviewModal from '../components/CodegenPreviewModal.vue'
 import VersionDiffModal from '../components/VersionDiffModal.vue'
+import ReverseSyncModal from '../components/ReverseSyncModal.vue'
 import AiChatDrawer, { type AiChatLogItem } from '../components/AiChatDrawer.vue'
 import FlowCanvas from '../components/FlowCanvas.vue'
 import PageMenuSidebar from '../components/PageMenuSidebar.vue'
@@ -227,6 +240,8 @@ const showBlockPicker = ref(false)
 const showDemoModal = ref(false)
 const showCodegenModal = ref(false)
 const showVersionModal = ref(false)
+const showReverseSyncModal = ref(false)
+const scannedHooks = ref<Array<{ name: string; source_file: string; signature?: string }>>([])
 const handleSyncMockData = (rows: Record<string, any>[]) => {
   const eid = primaryEntity.value?.entityId || 'ent_default'
   currentPage.value.mockData = currentPage.value.mockData || {}
@@ -833,6 +848,36 @@ async function handleApplyPatchedSchema(nextSchema: PdeSchema) {
     showVersionModal.value = false
     flashNotice('已按选中变更动态更新当前页面')
   }
+}
+
+const handleHooksLoaded = (hs: Array<{ name: string; source_file: string; signature?: string }>) => {
+  scannedHooks.value = hs
+}
+
+async function handleApplyLocalSchema(nextSchema: PdeSchema) {
+  if (!currentProjectId.value || props.role === 'readonly') return
+  // 红线：合入前必须先落「反向同步前自动备份」快照；备份失败则中止合入，绝不直接覆盖当前页
+  await saveCurrentPage()
+  try {
+    await createPageVersion(props.token, currentProjectId.value, activePageId.value, {
+      note: '反向同步前自动备份',
+    })
+  } catch (err) {
+    flashNotice(err instanceof Error ? `备份快照失败，已中止合入：${err.message}` : '备份快照失败，已中止合入')
+    return
+  }
+  const idx = pages.findIndex((p) => p.meta.pageId === activePageId.value)
+  if (idx !== -1) {
+    suppressDirty = true
+    pages[idx] = nextSchema
+    setTimeout(() => {
+      suppressDirty = false
+    }, 0)
+    await saveCurrentPage(nextSchema)
+    await loadVersions()
+  }
+  showReverseSyncModal.value = false
+  flashNotice('已按本地 Schema 合入选中变更，合入前已自动备份快照')
 }
 
 function bumpPatchVersion(ver: string): string {
