@@ -12,7 +12,7 @@ max_files: 6
 
 # fix-003：全仓 vue-tsc 类型清零与契约文档对齐
 
-- **状态**：InReview  
+- **状态**：Done  
 - **分支**：`fix/fix-003-typecheck-and-docs-sync`  
 - **优先级**：P0
 
