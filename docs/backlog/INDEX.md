@@ -24,3 +24,5 @@
 | `006b-relation-picker-component.md` | Draft | 006b-relation-picker-component（N:1 关联主数据弹窗选择器 relation_picker 全链路与 004c 默认映射） |
 | `006c1-excel-dict-validation-backend.md` | Draft | 006c1-excel-dict-validation-backend（Excel 后端导出/导入接入项目字典转译与合法性校验） |
 | `006c2-excel-buttons-and-import-modal.md` | Draft | 006c2-excel-buttons-and-import-modal（Excel 前端导出/导入按钮预设、上传错误回显弹窗代码生成与演示态模拟） |
+| `007a-workflow-binding-and-status-dict.md` | Draft | 007a-workflow-binding-and-status-dict（业务页面与 FlowCanvas 审批流绑定及状态枚举自动推导） |
+| `007b-demo-workflow-runner.md` | Draft | 007b-demo-workflow-runner（DemoPreviewModal 审批流真运行：提交/分支/驳回/按钮显隐） |
