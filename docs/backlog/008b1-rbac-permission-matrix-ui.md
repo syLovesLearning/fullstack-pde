@@ -11,7 +11,7 @@ max_files: 5
 
 # 008b1：页面/字段/按钮级 RBAC 权限矩阵建模与演示态预览
 
-- **状态**：InReview  
+- **状态**：Done  
 - **分支**：`feat/008b1-rbac-permission-matrix-ui`  
 - **优先级**：P2
 
