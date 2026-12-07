@@ -12,7 +12,7 @@ max_files: 6
 
 # 008a1：Code-to-Schema 反向同步后端扫描服务与 REST 接口
 
-- **状态**：InReview  
+- **状态**：Done  
 - **分支**：`feat/008a1-reverse-sync-scanner-api`  
 - **优先级**：P2
 
