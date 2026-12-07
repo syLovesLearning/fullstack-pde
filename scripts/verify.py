@@ -1,4 +1,4 @@
-"""跨平台统一门禁脚本（fullstack-pde）：PYTEST / TYPE_CHECK / FRONTEND_BUILD / LINE_LIMIT / CODE_INDEX。"""
+"""跨平台统一门禁脚本（fullstack-pde）：PYTEST / TYPE_CHECK / FRONTEND_BUILD / FRONTEND_TEST / LINE_LIMIT / CODE_INDEX。"""
 
 from __future__ import annotations
 
@@ -85,8 +85,17 @@ def main() -> int:
                 print(f"[FAIL] {tag}\n{fout[-1200:]}")
                 return 1
             print(f"[PASS] {tag}")
+        vitest_bin = FRONTEND / "node_modules" / ".bin"
+        if (vitest_bin / "vitest").exists() or (vitest_bin / "vitest.cmd").exists():
+            trc, tout = _run([pnpm, "test"], FRONTEND)
+            if trc != 0:
+                print(f"[FAIL] FRONTEND_TEST\n{tout[-1200:]}")
+                return 1
+            print("[PASS] FRONTEND_TEST")
+        else:
+            print("[SKIP] FRONTEND_TEST（未安装 vitest，请执行 pnpm install）")
     else:
-        print("[SKIP] TYPE_CHECK / FRONTEND_BUILD（未检测到 frontend/node_modules，请先 pnpm install）")
+        print("[SKIP] TYPE_CHECK / FRONTEND_BUILD / FRONTEND_TEST（未检测到 frontend/node_modules，请先 pnpm install）")
 
     ok, bad = _check_lines()
     if not ok:
