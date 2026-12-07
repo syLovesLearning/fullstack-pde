@@ -10,7 +10,7 @@ max_files: 4
 
 # 008b2：RBAC 权限矩阵双端代码生成（Vue3 权限守卫 \+ FastAPI 路由/字段裁剪）
 
-- **状态**：Approved  
+- **状态**：InReview  
 - **分支**：`feat/008b2-rbac-dual-codegen-export`  
 - **优先级**：P2
 

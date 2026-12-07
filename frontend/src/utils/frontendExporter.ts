@@ -5,6 +5,7 @@ import type { ProjectSqlModels } from './backendRelationExporter';
 import { generateFrontendDictFile, renderDictSelectHtml, renderDictTableColHtml } from './dictExporter';
 import { renderEditableSubTableVue } from './subtableCompute';
 import { hasExcelButtons, renderExcelImportModalVue, renderExcelScriptSnippet } from './excelFrontendSnippet';
+import { buildButtonPermissionAttr, generateFrontendPermissionRuntime } from './permissionExporter';
 
 export interface GeneratedFileMap {
   [relativePath: string]: string;
@@ -110,6 +111,7 @@ export async function pdeHttpRequest<T = any>(opts: HttpRequestOptions): Promise
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { pdeHttpRequest } from './httpAdapter';
+import { canReadField, canWriteField } from './permission';
 
 export type PageMode = 'create' | 'edit' | 'view';
 
@@ -184,13 +186,19 @@ export function usePdePage<TForm extends Record<string, any> = Record<string, an
     if (mode === 'view') return true;
     const f = fieldMap.get(fieldKey);
     if (!f) return false;
+    if (!canWriteField(f.permissions)) return true;
     if (f.sourceType === 'computed' && f.computeSpec?.readonly !== false) return true;
     if (f.sourceType === 'external_api' && f.apiSource?.readonly !== false) return true;
     if (mode === 'edit' && f.editableOnCreateOnly) return true;
     return false;
   };
 
-  const isVisible = (fieldKey: string): boolean => fieldStates[fieldKey]?.visible !== false;
+  // 008b2: 字段级 RBAC —— 可读权限不命中时整列/整项隐藏
+  const isVisible = (fieldKey: string): boolean => {
+    if (fieldStates[fieldKey]?.visible === false) return false;
+    const f = fieldMap.get(fieldKey);
+    return canReadField(f?.permissions);
+  };
 
   // 006a2: 主表聚合公式支持 SUM(items.amount) / COUNT(items) / AVG(items.amount)
   const evalAggregateExpr = (expr: string): number | undefined => {
@@ -510,6 +518,7 @@ export function installPdeErrorLocator(app: App) {
   return {
     'src/pde-runtime/errorOverlay.ts': errorOverlayTs,
     'src/pde-runtime/httpAdapter.ts': httpAdapterTs,
+    'src/pde-runtime/permission.ts': generateFrontendPermissionRuntime(),
     'src/pde-runtime/usePdePage.ts': usePdePageTs,
     'src/pde-runtime/PdeSubpageModal.vue': pdeSubpageModalVue,
     'src/pde-runtime/projectDicts.ts': generateFrontendDictFile(projectDicts),
@@ -695,9 +704,9 @@ function renderBlockVue(blk: PdeBlock, fieldMap: Map<string, EntityField>, hooks
         const typeAttr = b.variant === 'primary' ? ' type="primary"' : b.variant === 'danger' ? ' type="danger"' : '';
         if (b.actionConfig?.actionType === 'hook' && b.actionConfig.onClickHook) {
           hooksCollected.add(b.actionConfig.onClickHook);
-          return `      <el-button${typeAttr} @click="logic.${b.actionConfig.onClickHook}?.(ctx)">${escAttr(b.label)}</el-button>`;
+          return `      <el-button${typeAttr}${buildButtonPermissionAttr(b)} @click="logic.${b.actionConfig.onClickHook}?.(ctx)">${escAttr(b.label)}</el-button>`;
         }
-        return `      <el-button${typeAttr} @click="ctx.runBuiltinButton(schema.blocks.find((x: any) => x.id === '${blk.id}')?.props?.buttons?.[${idx}])">${escAttr(b.label)}</el-button>`;
+        return `      <el-button${typeAttr}${buildButtonPermissionAttr(b)} @click="ctx.runBuiltinButton(schema.blocks.find((x: any) => x.id === '${blk.id}')?.props?.buttons?.[${idx}])">${escAttr(b.label)}</el-button>`;
       })
       .join('\n');
     return `    <!-- [${blk.type}] ${blk.title} -->
@@ -753,10 +762,10 @@ ${items}
           const typeAttr = act.variant === 'danger' ? ' type="danger"' : ' type="primary"';
           if (act.actionConfig?.actionType === 'hook' && act.actionConfig.onClickHook) {
             hooksCollected.add(act.actionConfig.onClickHook);
-            return `            <el-button link${typeAttr} @click="logic.${act.actionConfig.onClickHook}?.(ctx, row)">${escAttr(act.label)}</el-button>`;
+            return `            <el-button link${typeAttr}${buildButtonPermissionAttr(act)} @click="logic.${act.actionConfig.onClickHook}?.(ctx, row)">${escAttr(act.label)}</el-button>`;
           }
           const cfgLiteral = JSON.stringify({ label: act.label, confirmRequired: act.confirmRequired, targetApi: act.targetApi, actionConfig: act.actionConfig }).replace(/"/g, "'");
-          return `            <el-button link${typeAttr} @click="ctx.runBuiltinButton(${cfgLiteral}, row)">${escAttr(act.label)}</el-button>`;
+          return `            <el-button link${typeAttr}${buildButtonPermissionAttr(act)} @click="ctx.runBuiltinButton(${cfgLiteral}, row)">${escAttr(act.label)}</el-button>`;
         })
         .join('\n');
       actionColHtml = `        <el-table-column label="操作" width="${Math.max(110, rowActions.length * 64)}" fixed="left">
@@ -769,7 +778,11 @@ ${actBtns}
       .map((c) => {
         const dictField = fieldMap.get(c);
         if (dictField?.dictCode) return renderDictTableColHtml(c, dictField.label || c, dictField.dictCode);
-        return `        <el-table-column prop="${escAttr(c)}" label="${escAttr(dictField?.label || c)}" min-width="130" />`;
+        // 008b2: 配置了 readGroups 的敏感列按 canReadField 条件渲染
+        const permAttr = dictField?.permissions?.readGroups?.length
+          ? ` v-if="canReadField(${JSON.stringify(dictField.permissions).replace(/"/g, "'")})"`
+          : '';
+        return `        <el-table-column${permAttr} prop="${escAttr(c)}" label="${escAttr(dictField?.label || c)}" min-width="130" />`;
       })
       .join('\n');
     return `    <!-- [${blk.type}] ${blk.title} -->
@@ -954,6 +967,19 @@ export function buildPageNodeBundle(page: PdeSchema, allPages: PdeSchema[]): Pag
     ? `import { getDictOptions, getDictLabel, getDictTagType } from '@/pde-runtime/projectDicts';\n`
     : '';
 
+  // 008b2: 页面存在按钮/表格列权限配置时按需引入前端权限守卫（兼容无权限页面）
+  const hasPermUi = (blocks: PdeBlock[] = []): boolean =>
+    blocks.some((b) => {
+      const btns = [...((b.props?.buttons || []) as ActionButtonItem[]), ...((b.props?.rowActions || []) as ActionButtonItem[])];
+      if (btns.some((btn) => buildButtonPermissionAttr(btn) !== '')) return true;
+      if (((b.props?.columns || []) as string[]).some((c) => Boolean(fieldMap.get(c)?.permissions?.readGroups?.length))) return true;
+      if (b.type === 'TabGroup') return hasPermUi(((b.props?.tabs || []) as any[]).flatMap((tb) => tb.blocks || []));
+      return false;
+    });
+  const permImportLine = hasPermUi(page.blocks || [])
+    ? `import { canReadField, canUseButton } from '@/pde-runtime/permission';\n`
+    : '';
+
   const workflowHtml = page.meta.pageKind === 'flow' ? renderWorkflowStepsVue(page) : '';
   const sortedBlocks = [...(page.blocks || [])].sort(
     (a, b) => (a.grid?.y ?? 0) - (b.grid?.y ?? 0) || (a.grid?.x ?? 0) - (b.grid?.x ?? 0)
@@ -1012,7 +1038,7 @@ ${bodySections}${subpageModalTemplate}${excelModalTemplate}
 </template>
 
 <script setup lang="ts">
-${dictImportLine}${excelVueImport}${hasSubpages ? "import { computed } from 'vue';\n" : ''}import { usePdePage, type PageMode, type PdePageContext } from '@/pde-runtime/usePdePage';
+${dictImportLine}${permImportLine}${excelVueImport}${hasSubpages ? "import { computed } from 'vue';\n" : ''}import { usePdePage, type PageMode, type PdePageContext } from '@/pde-runtime/usePdePage';
 ${subpageModalImport}import schema from './${slug}.schema.json';
 import { use${pascalName}Logic } from './${slug}.logic';
 ${subpageImports.length ? subpageImports.join('\n') + '\n' : ''}

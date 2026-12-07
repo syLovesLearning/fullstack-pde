@@ -4,6 +4,7 @@ import { buildRelationDdlSql, buildRelationRepoMethods, buildRelationSchemaField
 import type { ProjectSqlModels } from './backendRelationExporter';
 import type { ProjectDictItem } from '../api/pdeDictClient';
 import { buildExcelDictCoerceSnippet, buildExcelDictMapsPython } from './excelDictHelper';
+import { buildBackendPermissionHelperPy } from './permissionExporter';
 
 export function toEntitySlug(page: PdeSchema): string {
   const rawTable = page.domainModel?.entities?.[0]?.tableName || page.meta.pageId || 'entity';
@@ -148,6 +149,21 @@ export function generateBackendPageFiles(page: PdeSchema, relatedPages?: PdeSche
       }
     }
   }
+
+  // 008b2: RBAC 权限接入 —— 仅当页面或字段存在 permissions 配置时注入权限守卫（无权限时输出与原版 100% 兼容）
+  const hasPagePerm = Boolean(page.meta.permissions?.allowRoles?.length || page.meta.permissions?.allowGroups?.length);
+  const hasFieldPerm = uniqueCols.some(({ field }) => Boolean(field.permissions && (field.permissions.readGroups?.length || field.permissions.writeGroups?.length)));
+  const permHelperPy = hasPagePerm || hasFieldPerm ? buildBackendPermissionHelperPy(page) : '';
+  const routerDepsArg = permHelperPy && hasPagePerm ? ', dependencies=[Depends(_require_page_access)]' : '';
+  const listReturnPy = permHelperPy
+    ? `    result = await svc.list_page(filters=filters, limit=limit, offset=offset)
+    result["list"] = [_filter_sensitive_fields(r, _header_role(request), _header_groups(request)) for r in result.get("list", [])]
+    return result`
+    : '    return await svc.list_page(filters=filters, limit=limit, offset=offset)';
+  const detailSigPy = permHelperPy ? 'request: Request, ' : '';
+  const detailReturnPy = permHelperPy
+    ? '    return _filter_sensitive_fields(row, _header_role(request), _header_groups(request))'
+    : '    return row';
 
   const colDefs = uniqueCols.map(({ col, field }) => {
     const sqlType = pgColumnType(field);
@@ -653,8 +669,8 @@ from src.repositories.generated.${slug}_repo import ${cls}Repository
 from src.schemas.generated.${slug}_schema import ${cls}Create, ${cls}Update
 from src.services.${slug}_service import ${cls}Service
 from src.services.generated.${slug}_excel import build_excel_bytes, import_excel_rows
-
-router = APIRouter(prefix="${apiPrefix}", tags=["${page.meta.pageName}"])
+${permHelperPy ? '\n' + permHelperPy + '\n' : ''}
+router = APIRouter(prefix="${apiPrefix}", tags=["${page.meta.pageName}"]${routerDepsArg})
 
 
 def get_service() -> ${cls}Service:
@@ -665,7 +681,7 @@ def get_service() -> ${cls}Service:
 async def list_${slug}(request: Request, limit: int = 50, offset: int = 0, svc: ${cls}Service = Depends(get_service)) -> dict[str, Any]:
     """分页条件查询列表"""
     filters = {k: v for k, v in request.query_params.items() if k not in {"limit", "offset"}}
-    return await svc.list_page(filters=filters, limit=limit, offset=offset)
+${listReturnPy}
 
 
 @router.post("/seed")
@@ -718,12 +734,12 @@ async def import_${slug}_excel(file: UploadFile = File(...), svc: ${cls}Service 
 
 @router.get("/detail/{item_id}")
 @router.get("/{item_id}")
-async def get_${slug}_detail(item_id: int, svc: ${cls}Service = Depends(get_service)) -> dict[str, Any]:
+async def get_${slug}_detail(${detailSigPy}item_id: int, svc: ${cls}Service = Depends(get_service)) -> dict[str, Any]:
     """表单查看 / 编辑初始化：按主键查询单条完整详情"""
     row = await svc.detail(item_id)
     if not row:
         raise HTTPException(status_code=404, detail="记录不存在")
-    return row
+${detailReturnPy}
 
 
 @router.post("/create")
