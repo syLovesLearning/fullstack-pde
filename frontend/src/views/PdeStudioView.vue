@@ -132,7 +132,7 @@
             </template>
             <DomainModelPanel v-else-if="activeTab === 'domain'" :entity="primaryEntity" :pages="pages" :current-page="currentPage" :blocks="currentPage.blocks" :project-dicts="projectDicts" :focused-field-key="focusedFieldKey" :focus-seq="focusSeq" :can-sync-parent="Boolean(currentPage.meta.parentPageId && role !== 'readonly')" @sync-from-parent="handleSyncFromParent" />
             <div v-else-if="activeTab === 'meta'" class="meta-stack">
-              <PageMetaPanel :schema="currentPage" :pages="pages" />
+              <PageMetaPanel :schema="currentPage" :pages="pages" :role="role" @sync-workflow-status="handleSyncWorkflowStatus" />
               <div class="ver-box">
                 <div class="ver-head">
                   <strong>历史版本快照 ({{ versions.length }})</strong>
@@ -178,7 +178,7 @@ import {
   rollbackPageVersion,
   savePdePage,
 } from '../api/pdeClient'
-import { listProjectDicts, type ProjectDictItem } from '../api/pdeDictClient'
+import { listProjectDicts, upsertProjectDict, type ProjectDictItem } from '../api/pdeDictClient'
 import AdminCanvas from '../components/AdminCanvas.vue'
 import DemoPreviewModal from '../components/DemoPreviewModal.vue'
 import CodegenPreviewModal from '../components/CodegenPreviewModal.vue'
@@ -196,6 +196,7 @@ import { defaultPages } from '../data/defaultPages'
 import type { BlockType, PageKind, PdeBlock, PdeProjectItem, PdeSchema, PdeVersionItem } from '../types/pde'
 import { exportStandaloneHtml } from '../utils/htmlExporter'
 import { applyPdeOps, syncChildFieldsFromParent, type PdeHighlights } from '../utils/pdeOpsApplier'
+import { buildWorkflowDictCode, deriveWorkflowStatusOptions } from '../utils/workflowStatusSync'
 
 const props = defineProps<{ token: string; role: string; initialProjectId?: string; initialPageId?: string }>()
 const emit = defineEmits<{ projectChanged: [projectId: string] }>()
@@ -769,6 +770,45 @@ async function handleSyncFromParent(silent = false) {
     }
   }
   return res
+}
+
+async function handleSyncWorkflowStatus() {
+  const boundId = currentPage.value.meta.boundWorkflowPageId
+  if (!boundId) {
+    flashNotice('请先在页面配置中绑定审批流')
+    return
+  }
+  const flowPage = pages.find((p) => p.meta.pageId === boundId && p.meta.pageKind === 'flow')
+  if (!flowPage) {
+    flashNotice('未找到绑定的审批流页面')
+    return
+  }
+  if (!currentProjectId.value || props.role === 'readonly') return
+  const dictCode = buildWorkflowDictCode(currentPage.value.meta.pageId)
+  const prevDict = projectDicts.value.find((d) => d.dict_code === dictCode)
+  const options = deriveWorkflowStatusOptions(flowPage.workflow, prevDict?.options)
+  try {
+    await upsertProjectDict(props.token, currentProjectId.value, dictCode, {
+      dict_name: `${currentPage.value.meta.pageName}状态字典`,
+      description: `007a: 由审批流「${flowPage.meta.pageName}」一键推导的状态枚举`,
+      options,
+    })
+    projectDicts.value = await listProjectDicts(props.token, currentProjectId.value)
+    // 当前页 status 字段（若存在）自动指向该状态字典
+    let bound = false
+    for (const ent of currentPage.value.domainModel.entities) {
+      for (const f of ent.fields) {
+        if (f.key === 'status') {
+          f.dictCode = dictCode
+          bound = true
+        }
+      }
+    }
+    if (bound) await saveCurrentPage()
+    flashNotice(`已推导状态字典 ${dictCode}（${options.length} 项）${bound ? '，status 字段已绑定' : ''}`)
+  } catch (err) {
+    flashNotice(err instanceof Error ? `状态字典推导失败：${err.message}` : '状态字典推导失败')
+  }
 }
 
 const applyJsonText = async () => {

@@ -144,6 +144,8 @@ export interface ActionButtonItem {
   targetApi?: string;
   confirmRequired?: boolean;
   actionConfig?: ButtonActionConfig;
+  /** 007a: 可见状态 value 列表（空/缺省 = 所有状态可见）。 */
+  visibleWhenStatus?: string[];
 }
 
 export interface ApiSourceSpec {
@@ -222,6 +224,8 @@ export interface PdeSchema {
     routePath: string;
     version: string;
     prdSummary: string;
+    /** 007a: 绑定的审批流页面 pageId（admin/form 页绑定同项目 flow 页）。 */
+    boundWorkflowPageId?: string;
   };
   domainModel: {
     entities: Array<{

@@ -51,6 +51,11 @@
         <div v-if="btn.actionConfig?.actionType === 'hook'" class="hook-hint">
           绑定至永不覆盖的 <code>*.logic.ts</code> → <code>{{ btn.actionConfig?.onClickHook || 'onAction' }}(ctx)</code>
         </div>
+        <input
+          :value="(btn.visibleWhenStatus || []).join(',')"
+          placeholder="可见状态 (visibleWhenStatus)：逗号分隔如 draft,rejected，留空所有状态可见"
+          @change="setVisibleStatus(btn, ($event.target as HTMLInputElement).value)"
+        />
         <div class="row-foot">
           <label class="chk"><input type="checkbox" v-model="btn.confirmRequired" />需二次确认</label>
           <button class="del-sm" @click="block.props.buttons.splice(idx, 1)">删除</button>
@@ -114,6 +119,11 @@
           </select>
           <span class="mode-badge-hint">自动传入整行与 id</span>
         </div>
+        <input
+          :value="(act.visibleWhenStatus || []).join(',')"
+          placeholder="可见状态 (visibleWhenStatus)：逗号分隔，留空所有状态可见"
+          @change="setVisibleStatus(act, ($event.target as HTMLInputElement).value)"
+        />
         <div class="row-foot">
           <label class="chk"><input type="checkbox" v-model="act.confirmRequired" />需二次确认</label>
           <button class="del-sm" @click="block.props.rowActions.splice(idx, 1)">删除</button>
@@ -175,6 +185,11 @@ const setBtnActionType = (btn: any, val: string) => {
   } else if ((val === 'openModal' || val === 'navigate') && !act.pageMode) {
     setBtnPageMode(btn, 'create');
   }
+};
+const setVisibleStatus = (btn: any, text: string) => {
+  const list = text.split(',').map((s) => s.trim()).filter(Boolean);
+  if (list.length) btn.visibleWhenStatus = list;
+  else delete btn.visibleWhenStatus;
 };
 const addRowAction = () => {
   if (!props.block) return;
