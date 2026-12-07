@@ -8,7 +8,7 @@ max_files: 2
 
 # 009b1：后端核心链路 Pytest 自动化单测补全（离线零依赖）
 
-- **状态**：InReview  
+- **状态**：Done  
 - **分支**：`feat/009b1-backend-core-pytest-suite`  
 - **优先级**：P1
 
