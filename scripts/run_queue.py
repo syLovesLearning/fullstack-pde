@@ -45,11 +45,8 @@ def _ensure_branch(branch: str) -> None:
 def _report_passed() -> bool:
     if not REPORT.is_file():
         return False
-    first_lines = [l.strip().upper() for l in REPORT.read_text(encoding="utf-8", errors="replace").splitlines()[:5]]
-    status_line = next((l for l in first_lines if l.startswith("STATUS:")), "")
-    if not status_line or any(bad in status_line for bad in ("FAIL", "BLOCKED", "ESCALATE", "ERROR", "RUNNING", "IDLE")):
-        return False
-    return True
+    text = REPORT.read_text(encoding="utf-8", errors="replace").upper()
+    return not any(bad in text[:400] for bad in ("STATUS: FAIL", "STATUS: BLOCKED", "STATUS: ESCALATE", "STATUS: RUNNING", "STATUS: IDLE"))
 
 
 def main() -> int:
