@@ -9,7 +9,7 @@ max_files: 3
 
 # 009a2：项目级 AI 规划器前端确认弹窗与一键落库
 
-- **状态**：Approved  
+- **状态**：InReview  
 - **分支**：`feat/009a2-ai-module-planner-modal`  
 - **优先级**：P2
 
