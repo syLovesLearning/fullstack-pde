@@ -4,6 +4,7 @@ import { generateBackendPageFiles, generateBackendProjectBundle } from './backen
 import type { ProjectSqlModels } from './backendRelationExporter';
 import { generateFrontendDictFile, renderDictSelectHtml, renderDictTableColHtml } from './dictExporter';
 import { renderEditableSubTableVue } from './subtableCompute';
+import { hasExcelButtons, renderExcelImportModalVue, renderExcelScriptSnippet } from './excelFrontendSnippet';
 
 export interface GeneratedFileMap {
   [relativePath: string]: string;
@@ -962,6 +963,12 @@ export function buildPageNodeBundle(page: PdeSchema, allPages: PdeSchema[]): Pag
     .join('\n\n');
   const bodySections = [workflowHtml, blocksHtml].filter(Boolean).join('\n\n');
 
+  // 006c2: Excel 导入/导出按钮接线 —— 页面含导出/导入按钮时自动拼入导入弹窗与脚本片段
+  const excelFlags = hasExcelButtons(page);
+  const excelModalTemplate = excelFlags.hasImport ? renderExcelImportModalVue(slug) : '';
+  const excelScriptCode = excelFlags.hasExport || excelFlags.hasImport ? renderExcelScriptSnippet(slug) : '';
+  const excelVueImport = excelScriptCode ? "import { reactive } from 'vue';\n" : '';
+
   const formInterfaceLines = fields.length
     ? fields.map((f) => `  /** ${escAttr(f.label)} */\n  ${toSafeInterfaceKey(f.key)}?: ${tsTypeOfField(f)};`).join('\n')
     : '  [key: string]: any;';
@@ -1000,12 +1007,12 @@ export function buildPageNodeBundle(page: PdeSchema, allPages: PdeSchema[]): Pag
 <!-- 复杂业务逻辑请编写在同目录下的 ${slug}.logic.ts 中，重新生成不会覆盖该文件 -->
 <template>
   <div class="pde-generated-page" v-loading="ctx.loading.value">
-${bodySections}${subpageModalTemplate}
+${bodySections}${subpageModalTemplate}${excelModalTemplate}
   </div>
 </template>
 
 <script setup lang="ts">
-${dictImportLine}${hasSubpages ? "import { computed } from 'vue';\n" : ''}import { usePdePage, type PageMode, type PdePageContext } from '@/pde-runtime/usePdePage';
+${dictImportLine}${excelVueImport}${hasSubpages ? "import { computed } from 'vue';\n" : ''}import { usePdePage, type PageMode, type PdePageContext } from '@/pde-runtime/usePdePage';
 ${subpageModalImport}import schema from './${slug}.schema.json';
 import { use${pascalName}Logic } from './${slug}.logic';
 ${subpageImports.length ? subpageImports.join('\n') + '\n' : ''}
@@ -1024,7 +1031,7 @@ const props = defineProps<{
 const hookProxy: Record<string, (...args: any[]) => any> = {};
 const ctx = usePdePage<${pascalName}Form>(schema, props, hookProxy);
 const logic = use${pascalName}Logic(ctx);
-Object.assign(hookProxy, logic);${subpageRegistryCode}
+Object.assign(hookProxy, logic);${subpageRegistryCode}${excelScriptCode ? '\n' + excelScriptCode : ''}
 
 const onFieldInput = (fieldKey: keyof ${pascalName}Form, val: any) => {
   ctx.recomputeAll();
