@@ -42,6 +42,7 @@
 | `frontend/src/components/BlockRenderer.vue` | BlockRenderer |
 | `frontend/src/components/CodegenPreviewModal.vue` | CodegenPreviewModal |
 | `frontend/src/components/DemoPreviewModal.vue` | DemoPreviewModal |
+| `frontend/src/components/EditableSubTable.vue` | EditableSubTable |
 | `frontend/src/components/FlowCanvas.vue` | FlowCanvas |
 | `frontend/src/components/PageMenuSidebar.vue` | PageMenuSidebar |
 | `frontend/src/components/panels/BlockConfigPanel.vue` | BlockConfigPanel |
@@ -63,7 +64,7 @@
 | `frontend/src/data/defaultPages.ts` | defaultPages |
 | `frontend/src/data/elementComponentCatalog.ts` | ElementComponentMeta, ELEMENT_COMPONENT_CATALOG, getComponentMeta |
 | `frontend/src/main.ts` | - |
-| `frontend/src/types/pde.ts` | FieldOptionItem, UiComponentProps, GridRect, FieldEventRule, ButtonActionConfig, ActionButtonItem, ApiSourceSpec, ComputeSpec, EntityField, PdeBlock, WorkflowNode, WorkflowEdge, PdeSchema, PdeProjectItem, PdePageRecord, PdeVersionItem |
+| `frontend/src/types/pde.ts` | EditableSubTableProps, FieldOptionItem, UiComponentProps, GridRect, FieldEventRule, ButtonActionConfig, ActionButtonItem, ApiSourceSpec, ComputeSpec, EntityField, PdeBlock, WorkflowNode, WorkflowEdge, PdeSchema, PdeProjectItem, PdePageRecord, PdeVersionItem |
 | `frontend/src/utils/actionRunner.ts` | PageRuntimeContext, runFieldEvents, runButtonAction, runComputedFields, isFieldReadonly, runOnLoadApiFields |
 | `frontend/src/utils/aiMockModifier.ts` | applySimulatedAiInstruction |
 | `frontend/src/utils/backendExporter.ts` | toEntitySlug, toTableName, toClassName, generateBackendPageFiles, generateBackendProjectBundle |

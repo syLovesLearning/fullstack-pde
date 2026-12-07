@@ -90,6 +90,18 @@
           </div>
           <div class="form-footer"><span class="submit-mock">{{ blk.props.submitText || '提交保存' }}</span></div>
         </div>
+        <div v-else-if="blk.type === 'EditableSubTable'" class="est-canvas">
+          <EditableSubTable
+            :readonly="!interactiveMode"
+            :columns="blk.props.columns || []"
+            :fields="fields"
+            :model-value="getEstRows(blk)"
+            :allow-add="blk.props.allowAdd"
+            :allow-delete="blk.props.allowDelete"
+            @update:model-value="setEstRows(blk, $event)"
+            @cell-change="onEstCellChange"
+          />
+        </div>
         <div v-else-if="blk.type === 'StepFlow'" class="step-row">
           <span v-for="(st, i) in blk.props.steps" :key="i" class="step-pill" :class="{ active: i === (blk.props.currentStep ?? 0) }">{{ st }}</span>
         </div>
@@ -200,6 +212,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import type { ActionButtonItem, EntityField, PdeBlock } from '../types/pde';
 import { runButtonAction, runComputedFields, runFieldEvents, type PageRuntimeContext } from '../utils/actionRunner';
+import EditableSubTable from './EditableSubTable.vue';
 
 const props = defineProps<{ blocks: PdeBlock[]; selectedId: string; rowHeight: number; fields: EntityField[]; mockRows: Record<string, any>[]; highlightBlockIds?: string[]; highlightFieldKeys?: string[] }>();
 const emit = defineEmits<{ (e: 'select', id: string): void; (e: 'remove', id: string): void; (e: 'update-grid', id: string, grid: { x: number; y: number }): void; (e: 'update-size', id: string, size: { w: number; h: number }): void; (e: 'cite', blk: PdeBlock): void; (e: 'select-field', fieldKey: string, blockId: string): void }>();
@@ -288,6 +301,14 @@ const getActiveTabBlocks = (blk: PdeBlock): PdeBlock[] => {
   const tabs = blk.props?.tabs || [];
   const activeId = blk.props?.activeTabId || tabs[0]?.id;
   return tabs.find((t: any) => t.id === activeId)?.blocks || [];
+};
+
+// 006a1: 行内编辑子表 —— 交互模式下按块暂存明细行，静态预览回落 Mock 前 3 行
+const estRowsMap = reactive<Record<string, Record<string, any>[]>>({});
+const getEstRows = (blk: PdeBlock): Record<string, any>[] => estRowsMap[blk.id] ?? props.mockRows.slice(0, 3);
+const setEstRows = (blk: PdeBlock, rows: Record<string, any>[]) => { estRowsMap[blk.id] = rows; };
+const onEstCellChange = (payload: { rowIndex: number; fieldKey: string; value: any }) => {
+  flashRuntimeToast(`[子表联动] 第 ${payload.rowIndex + 1} 行 ${getFieldLabel(payload.fieldKey)} 已改为 ${String(payload.value)}`);
 };
 const getBlockStyle = (b: PdeBlock) => ({ position: 'absolute' as const, left: `${(b.grid.x / 12) * 100}%`, top: `${b.grid.y * props.rowHeight}px`, width: `calc(${(b.grid.w / 12) * 100}% - 10px)`, height: `${b.grid.h * props.rowHeight - 10}px`, margin: '5px' });
 

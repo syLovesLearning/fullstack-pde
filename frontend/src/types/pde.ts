@@ -8,7 +8,17 @@ export type BlockType =
   | 'StatCards'
   | 'ChartPanel'
   | 'StepFlow'
-  | 'TabGroup';
+  | 'TabGroup'
+  | 'EditableSubTable';
+
+/** 006a1: 主子表行内编辑区块 props 契约（默认 subFieldKey: 'items'）。 */
+export interface EditableSubTableProps {
+  subFieldKey: string;
+  subEntityId?: string;
+  columns: string[];
+  allowAdd?: boolean;
+  allowDelete?: boolean;
+}
 
 export type FieldSourceType = 'user_input' | 'external_api' | 'pending_confirm' | 'computed';
 export type UiComponentType =
