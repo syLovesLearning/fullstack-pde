@@ -10,7 +10,7 @@ max_files: 4
 
 # 005a：项目级字典管理前端面板（对接 002c 后端接口）
 
-- **状态**：Draft  
+- **状态**：Approved  
 - **分支**：`feat/005a-project-dict-sidebar`  
 - **优先级**：P0
 
