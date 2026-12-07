@@ -28,11 +28,14 @@
 | `backend/src/schemas/pde_model.py` | SqlColumnDef, SqlTableDef, SqlRelationDef, ProjectSqlModelsUpsert | - | PDE 项目 SQL 表结构与关系请求模型（多表建模 + 1:N / N:1 / 1:1 关联）。 |
 | `backend/src/schemas/pde_planner.py` | AiModulePlanRequest, AiModulePlanBundle | - | 项目级 Multi-Step AI 规划器请求与草案模型（009a1）。 |
 | `backend/src/schemas/pde_reverse_sync.py` | ReverseSyncRequest, HookItem, ScannedSchemaItem, ReverseSyncResponse | - | Code-to-Schema 反向同步请求模型（008a1）：只读扫描本地工程的 Schema 与手写 Hook 清单。 |
-| `backend/src/services/pde_ai_service.py` | prune_schema_for_llm, PdeAiService | src.config, src.schemas.pde | PDE AI 修改服务：按页面类型裁剪 JSON、注入声明式 Ops 规范、调用 LLM 生成 ops[]（无 Key 时规则兜底）。 |
+| `backend/src/services/pde_ai_fallback.py` | prune_schema_for_llm | src.schemas.pde | PDE AI 规则兜底与 JSON 修复/校验工具（009c1 自 pde_ai_service.py 拆出）：无 Key 时按规则确定性生成 ops[]。 |
+| `backend/src/services/pde_ai_prompts.py` | - | - | PDE AI 提示词常量（009c1 自 pde_ai_service.py 拆出）：Ops 系统提示词与视觉识图扫描/结构化/系统提示词。 |
+| `backend/src/services/pde_ai_service.py` | PdeAiService | src.config, src.schemas.pde, src.services.pde_ai_fallback, src.services.pde_ai_prompts, src.services.pde_vision_parser | PDE AI 修改服务（009c1 拆分后仅保留 HTTP 调用与流式编排）：调用 LLM 生成 ops[] 与识图建页，并 100% 兼容重导出拆分模块符号。 |
 | `backend/src/services/pde_planner_service.py` | PdePlannerService | src.config, src.schemas.pde_planner | 项目级 Multi-Step AI 规划器服务（009a1）：SSE 分步推送 + 无 Key 离线确定性兜底。 |
 | `backend/src/services/pde_reverse_sync_service.py` | scan_local_workspace | src.schemas.pde_reverse_sync | Code-to-Schema 反向同步扫描服务（008a1）：只读解析本地工程的 Schema 与手写 Hook。 |
 | `backend/src/services/pde_seed.py` | build_default_pages | - | PDE 默认演示种子数据：与前端 PDE v1.5 四类画布模板保持一致。 |
 | `backend/src/services/pde_service.py` | PdeService | src.repositories.pde_repo, src.schemas.pde, src.services.pde_seed | PDE 业务编排服务：默认演示项目自动初始化、页面持久化与版本快照回滚。 |
+| `backend/src/services/pde_vision_parser.py` | - | - | PDE 视觉识图解析器（009c1 自 pde_ai_service.py 拆出）：视觉 JSON / 流式行清单 → 完整 PdeSchema。 |
 
 ## Frontend (`frontend/src/`)
 
