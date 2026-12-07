@@ -20,6 +20,12 @@
         <span v-if="modalStack.length" class="breadcrumb-tip">（当前已打开 {{ modalStack.length }} 层子页面弹窗）</span>
       </div>
       <div class="dh-right">
+        <select v-model="previewRole" class="rbac-sel" title="预览角色（RBAC 按钮显隐/只读裁剪）">
+          <option v-for="r in RBAC_ROLES" :key="r" :value="r">👤 预览角色: {{ r }}</option>
+        </select>
+        <select v-model="previewGroup" class="rbac-sel" title="预览分组（RBAC 字段级裁剪）">
+          <option v-for="g in RBAC_GROUPS" :key="g" :value="g">👥 预览分组: {{ g }}</option>
+        </select>
         <button class="tool-btn" :class="{ active: showMockDrawer }" @click="showMockDrawer = !showMockDrawer">
           🗄️ Mock 数据与接口模拟 ({{ apiLogs.length }})
         </button>
@@ -39,7 +45,7 @@
             v-if="boundFlowPage"
             :workflow="boundFlowPage.workflow"
             :current-status="workflowStatus"
-            :role="role"
+            :role="previewRole"
             :row="workflowRow"
             @action="handleWorkflowAction"
           />
@@ -110,7 +116,7 @@
                             <input type="checkbox" :checked="isAllSelected" @change="toggleSelectAll" />
                           </th>
                           <th v-if="visibleBtns(sub.props.rowActions).length">操作</th>
-                          <th v-for="col in sub.props.columns || []" :key="col">{{ getFieldLabel(activePage, col) }}</th>
+                          <th v-for="col in visibleCols(activePage, sub.props.columns)" :key="col">{{ getFieldLabel(activePage, col) }}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -130,7 +136,7 @@
                               {{ act.label }}
                             </button>
                           </td>
-                          <td v-for="col in sub.props.columns || []" :key="col">
+                          <td v-for="col in visibleCols(activePage, sub.props.columns)" :key="col">
                             <template v-for="tag in [resolveDictTag(activePage, col, row[col])]" :key="col + '_tag'">
                               <span v-if="tag" class="dict-tag" :class="tag.color">{{ tag.label }}</span>
                               <span v-else>{{ row[col] ?? '-' }}</span>
@@ -155,7 +161,7 @@
                     <div class="rt-form-grid" :style="{ gridTemplateColumns: `repeat(${sub.props.columns || 2}, 1fr)` }">
                       <template v-for="fk in sub.props.formFields || []" :key="fk">
                         <div
-                          v-if="fieldStates[fk]?.visible !== false"
+                          v-if="fieldStates[fk]?.visible !== false && canReadField(getFieldObj(activePage, fk))"
                           class="rt-form-cell"
                           :class="{ 'full-span': getFieldObj(activePage, fk)?.uiComponent === 'textarea' }"
                         >
@@ -168,21 +174,21 @@
                           <select
                             v-if="getFieldObj(activePage, fk)?.uiComponent === 'select'"
                             v-model="formState[fk]"
-                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                             @change="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                           >
                             <option value="">请选择{{ getFieldLabel(activePage, fk) }}</option>
                             <option v-for="opt in resolveFieldDictOptions(activePage, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                           </select>
                           <div v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'relation_picker'" class="rp-cell">
-                            <input :value="formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)" />
-                            <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)" @click="openRelationPicker('main', fk)">🔍 选择</button>
+                            <input :value="formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))" />
+                            <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))" @click="openRelationPicker('main', fk)">🔍 选择</button>
                           </div>
                           <textarea
                             v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'textarea'"
                             v-model="formState[fk]"
                             rows="2"
-                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                             :placeholder="`请输入${getFieldLabel(activePage, fk)}`"
                             @input="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                             @blur="onFieldTrigger(activePage, fk, formState[fk], 'onBlur')"
@@ -192,7 +198,7 @@
                             v-model.number="formState[fk]"
                             type="number"
                             step="any"
-                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                             :placeholder="`请输入${getFieldLabel(activePage, fk)}`"
                             @input="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                             @blur="onFieldTrigger(activePage, fk, formState[fk], 'onBlur')"
@@ -201,13 +207,13 @@
                             v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'date'"
                             v-model="formState[fk]"
                             type="date"
-                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                             @change="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                           />
                           <input
                             v-else
                             v-model="formState[fk]"
-                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                             :placeholder="`请输入${getFieldLabel(activePage, fk)}`"
                             @input="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                             @blur="onFieldTrigger(activePage, fk, formState[fk], 'onBlur')"
@@ -287,7 +293,7 @@
                       <input type="checkbox" :checked="isAllSelected" @change="toggleSelectAll" />
                     </th>
                     <th v-if="visibleBtns(blk.props.rowActions).length">操作</th>
-                    <th v-for="col in blk.props.columns || []" :key="col">{{ getFieldLabel(activePage, col) }}</th>
+                    <th v-for="col in visibleCols(activePage, blk.props.columns)" :key="col">{{ getFieldLabel(activePage, col) }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -307,7 +313,7 @@
                         {{ act.label }}
                       </button>
                     </td>
-                    <td v-for="col in blk.props.columns || []" :key="col">
+                    <td v-for="col in visibleCols(activePage, blk.props.columns)" :key="col">
                       <template v-for="tag in [resolveDictTag(activePage, col, row[col])]" :key="col + '_tag'">
                         <span v-if="tag" class="dict-tag" :class="tag.color">{{ tag.label }}</span>
                         <span v-else>{{ row[col] ?? '-' }}</span>
@@ -325,7 +331,7 @@
                     </td>
                   </tr>
                   <tr v-if="!displayedRows.length">
-                    <td :colspan="(blk.props.columns?.length || 1) + 2" class="empty-td">暂无匹配数据，可点击右上角「重新生成 5 条 Mock」</td>
+                    <td :colspan="visibleCols(activePage, blk.props.columns).length + 2" class="empty-td">暂无匹配数据，可点击右上角「重新生成 5 条 Mock」</td>
                   </tr>
                 </tbody>
               </table>
@@ -336,7 +342,7 @@
               <div class="rt-form-grid" :style="{ gridTemplateColumns: `repeat(${blk.props.columns || 2}, 1fr)` }">
                 <template v-for="fk in blk.props.formFields || []" :key="fk">
                   <div
-                    v-if="fieldStates[fk]?.visible !== false"
+                    v-if="fieldStates[fk]?.visible !== false && canReadField(getFieldObj(activePage, fk))"
                     class="rt-form-cell"
                     :class="{ 'full-span': getFieldObj(activePage, fk)?.uiComponent === 'textarea' }"
                   >
@@ -349,21 +355,21 @@
                     <select
                       v-if="getFieldObj(activePage, fk)?.uiComponent === 'select'"
                       v-model="formState[fk]"
-                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                       @change="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                     >
                       <option value="">请选择{{ getFieldLabel(activePage, fk) }}</option>
                       <option v-for="opt in resolveFieldDictOptions(activePage, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                     </select>
                     <div v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'relation_picker'" class="rp-cell">
-                      <input :value="formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)" />
-                      <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)" @click="openRelationPicker('main', fk)">🔍 选择</button>
+                      <input :value="formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))" />
+                      <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))" @click="openRelationPicker('main', fk)">🔍 选择</button>
                     </div>
                     <textarea
                       v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'textarea'"
                       v-model="formState[fk]"
                       rows="2"
-                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                       :placeholder="`请输入${getFieldLabel(activePage, fk)}`"
                       @input="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                       @blur="onFieldTrigger(activePage, fk, formState[fk], 'onBlur')"
@@ -373,7 +379,7 @@
                       v-model.number="formState[fk]"
                       type="number"
                       step="any"
-                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                       :placeholder="`请输入${getFieldLabel(activePage, fk)}`"
                       @input="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                       @blur="onFieldTrigger(activePage, fk, formState[fk], 'onBlur')"
@@ -382,13 +388,13 @@
                       v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'date'"
                       v-model="formState[fk]"
                       type="date"
-                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                       @change="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                     />
                     <input
                       v-else
                       v-model="formState[fk]"
-                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(activePage, fk))"
                       :placeholder="`请输入${getFieldLabel(activePage, fk)}`"
                       @input="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                       @blur="onFieldTrigger(activePage, fk, formState[fk], 'onBlur')"
@@ -542,7 +548,7 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                     <div class="rt-form-grid" :style="{ gridTemplateColumns: `repeat(${sub.props.columns || 2}, 1fr)` }">
                       <template v-for="fk in sub.props.formFields || []" :key="fk">
                         <div
-                          v-if="topModal.fieldStates[fk]?.visible !== false"
+                          v-if="topModal.fieldStates[fk]?.visible !== false && canReadField(getFieldObj(topModal.page, fk))"
                           class="rt-form-cell"
                           :class="{ 'full-span': getFieldObj(topModal.page, fk)?.uiComponent === 'textarea' }"
                         >
@@ -555,21 +561,21 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                           <select
                             v-if="getFieldObj(topModal.page, fk)?.uiComponent === 'select'"
                             v-model="topModal.formState[fk]"
-                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                             @change="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                           >
                             <option value="">请选择{{ getFieldLabel(topModal.page, fk) }}</option>
                             <option v-for="opt in resolveFieldDictOptions(topModal.page, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                           </select>
                           <div v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'relation_picker'" class="rp-cell">
-                            <input :value="topModal.formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)" />
-                            <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)" @click="openRelationPicker('modal', fk)">🔍 选择</button>
+                            <input :value="topModal.formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))" />
+                            <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))" @click="openRelationPicker('modal', fk)">🔍 选择</button>
                           </div>
                           <textarea
                             v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'textarea'"
                             v-model="topModal.formState[fk]"
                             rows="2"
-                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                             :placeholder="`请输入${getFieldLabel(topModal.page, fk)}`"
                             @input="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                             @blur="onModalFieldTrigger(fk, topModal.formState[fk], 'onBlur')"
@@ -579,7 +585,7 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                             v-model.number="topModal.formState[fk]"
                             type="number"
                             step="any"
-                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                             :placeholder="`请输入${getFieldLabel(topModal.page, fk)}`"
                             @input="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                             @blur="onModalFieldTrigger(fk, topModal.formState[fk], 'onBlur')"
@@ -588,13 +594,13 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                             v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'date'"
                             v-model="topModal.formState[fk]"
                             type="date"
-                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                             @change="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                           />
                           <input
                             v-else
                             v-model="topModal.formState[fk]"
-                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                            :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                             :placeholder="`请输入${getFieldLabel(topModal.page, fk)}`"
                             @input="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                             @blur="onModalFieldTrigger(fk, topModal.formState[fk], 'onBlur')"
@@ -623,7 +629,7 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
               <div class="rt-form-grid" :style="{ gridTemplateColumns: `repeat(${blk.props.columns || 2}, 1fr)` }">
                 <template v-for="fk in blk.props.formFields || []" :key="fk">
                   <div
-                    v-if="topModal.fieldStates[fk]?.visible !== false"
+                    v-if="topModal.fieldStates[fk]?.visible !== false && canReadField(getFieldObj(topModal.page, fk))"
                     class="rt-form-cell"
                     :class="{ 'full-span': getFieldObj(topModal.page, fk)?.uiComponent === 'textarea' }"
                   >
@@ -636,21 +642,21 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                     <select
                       v-if="getFieldObj(topModal.page, fk)?.uiComponent === 'select'"
                       v-model="topModal.formState[fk]"
-                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                       @change="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                     >
                       <option value="">请选择{{ getFieldLabel(topModal.page, fk) }}</option>
                       <option v-for="opt in resolveFieldDictOptions(topModal.page, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                     </select>
                     <div v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'relation_picker'" class="rp-cell">
-                      <input :value="topModal.formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)" />
-                      <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)" @click="openRelationPicker('modal', fk)">🔍 选择</button>
+                      <input :value="topModal.formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))" />
+                      <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))" @click="openRelationPicker('modal', fk)">🔍 选择</button>
                     </div>
                     <textarea
                       v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'textarea'"
                       v-model="topModal.formState[fk]"
                       rows="2"
-                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                       :placeholder="`请输入${getFieldLabel(topModal.page, fk)}`"
                       @input="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                       @blur="onModalFieldTrigger(fk, topModal.formState[fk], 'onBlur')"
@@ -660,7 +666,7 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                       v-model.number="topModal.formState[fk]"
                       type="number"
                       step="any"
-                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                       :placeholder="`请输入${getFieldLabel(topModal.page, fk)}`"
                       @input="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                       @blur="onModalFieldTrigger(fk, topModal.formState[fk], 'onBlur')"
@@ -669,13 +675,13 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                       v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'date'"
                       v-model="topModal.formState[fk]"
                       type="date"
-                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                       @change="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                     />
                     <input
                       v-else
                       v-model="topModal.formState[fk]"
-                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)"
+                      :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled) || !canWriteField(getFieldObj(topModal.page, fk))"
                       :placeholder="`请输入${getFieldLabel(topModal.page, fk)}`"
                       @input="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                       @blur="onModalFieldTrigger(fk, topModal.formState[fk], 'onBlur')"
@@ -733,7 +739,7 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import type { ActionButtonItem, FieldOptionItem, PageOpenMode, PdeBlock, PdeSchema } from '../types/pde';
+import type { ActionButtonItem, EntityField, FieldOptionItem, PageOpenMode, PdeBlock, PdeSchema } from '../types/pde';
 import type { ProjectDictItem } from '../api/pdeDictClient';
 import { isFieldReadonly, runButtonAction, runComputedFields, runFieldEvents, runOnLoadApiFields, type PageRuntimeContext } from '../utils/actionRunner';
 import { recomputeSubtableRows } from '../utils/subtableCompute';
@@ -994,8 +1000,31 @@ const workflowRow = computed(() => ({
   ...(displayedRows.value[0] || mockRows.value[0] || {}),
   status: workflowStatus.value,
 }));
+// 008b1: RBAC 权限矩阵演示态裁剪 —— 预览分组/角色切换；未配置 permissions 时全放行（向后兼容历史页面）
+const RBAC_ROLES = ['admin', 'user', 'readonly'];
+const RBAC_GROUPS = ['public', 'engineering', 'product', 'finance'];
+const previewRole = ref(props.role || 'admin');
+const previewGroup = ref(RBAC_GROUPS[0]);
+const canReadField = (field?: EntityField): boolean => {
+  if (!field || previewRole.value === 'admin') return true;
+  const groups = field.permissions?.readGroups;
+  return !groups?.length || groups.includes(previewGroup.value);
+};
+const canWriteField = (field?: EntityField): boolean => {
+  if (!field) return true;
+  if (previewRole.value === 'readonly') return false;
+  const groups = field.permissions?.writeGroups;
+  return !groups?.length || groups.includes(previewGroup.value);
+};
+const canSeeButton = (btn?: ActionButtonItem): boolean => {
+  const roles = btn?.permissions?.allowRoles;
+  return !roles?.length || roles.includes(previewRole.value);
+};
+const visibleCols = (pg: PdeSchema, cols?: string[]) =>
+  (cols || []).filter((c) => canReadField(getFieldObj(pg, c)));
+
 const visibleBtns = (list?: ActionButtonItem[]) =>
-  (list || []).filter((btn) => isButtonVisibleByStatus(btn, workflowStatus.value));
+  (list || []).filter((btn) => isButtonVisibleByStatus(btn, workflowStatus.value) && canSeeButton(btn));
 
 const handleWorkflowAction = (payload: { action: 'submit' | 'approve' | 'reject'; comment: string }) => {
   if (!boundFlowPage.value) return;
@@ -1355,6 +1384,7 @@ const testEndpointMock = async (ep: { method: string; url: string }) => {
 .route-pill { background: #1e293b; color: #38bdf8; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
 .breadcrumb-tip { font-size: 12px; color: #fde68a; }
 .tool-btn { padding: 5px 10px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.rbac-sel { padding: 5px 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; border-radius: 6px; font-size: 12px; }
 .tool-btn.active { border-color: #38bdf8; background: #172554; color: #fff; }
 .close-demo-btn { padding: 5px 12px; border: none; background: #ef4444; color: #fff; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
 .demo-toast { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 130; background: #0f172a; color: #38bdf8; border: 1px solid #38bdf8; padding: 7px 16px; border-radius: 999px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }

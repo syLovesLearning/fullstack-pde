@@ -58,6 +58,7 @@
 | `frontend/src/components/panels/WorkflowConfigPanel.vue` | WorkflowConfigPanel |
 | `frontend/src/components/PasscodeGate.vue` | PasscodeGate |
 | `frontend/src/components/PdeProjectManager.vue` | PdeProjectManager |
+| `frontend/src/components/PermissionMatrixModal.vue` | PermissionMatrixModal |
 | `frontend/src/components/ProjectDictsSidebar.vue` | ProjectDictsSidebar |
 | `frontend/src/components/RelationPickerModal.vue` | RelationPickerModal |
 | `frontend/src/components/ReverseSyncModal.vue` | ReverseSyncModal |
@@ -70,7 +71,7 @@
 | `frontend/src/data/defaultPages.ts` | defaultPages |
 | `frontend/src/data/elementComponentCatalog.ts` | ElementComponentMeta, ELEMENT_COMPONENT_CATALOG, getComponentMeta |
 | `frontend/src/main.ts` | - |
-| `frontend/src/types/pde.ts` | EditableSubTableProps, FieldOptionItem, UiComponentProps, GridRect, FieldEventRule, ButtonActionConfig, ActionButtonItem, ApiSourceSpec, ComputeSpec, EntityField, PdeBlock, WorkflowNode, WorkflowEdge, PdeSchema, PdeProjectItem, PdePageRecord, PdeVersionItem |
+| `frontend/src/types/pde.ts` | EditableSubTableProps, FieldOptionItem, UiComponentProps, GridRect, FieldEventRule, ButtonActionConfig, FieldPermissionSpec, ButtonPermissionSpec, ActionButtonItem, ApiSourceSpec, ComputeSpec, EntityField, PdeBlock, WorkflowNode, WorkflowEdge, PdeSchema, PdeProjectItem, PdePageRecord, PdeVersionItem |
 | `frontend/src/utils/actionRunner.ts` | PageRuntimeContext, runFieldEvents, runButtonAction, runComputedFields, isFieldReadonly, runOnLoadApiFields |
 | `frontend/src/utils/aiMockModifier.ts` | applySimulatedAiInstruction |
 | `frontend/src/utils/backendExporter.ts` | toEntitySlug, toTableName, toClassName, generateBackendPageFiles, generateBackendProjectBundle, generateBackendProjectBundle, generateBackendProjectBundle |
