@@ -16,7 +16,6 @@ FRONTEND = ROOT / "frontend"
 LEGACY_LINE_EXEMPT = {
     "backend/src/api/pde.py",
     "backend/src/repositories/pde_repo.py",
-    "backend/src/services/pde_ai_service.py",
     "frontend/src/App.vue",
     "frontend/src/components/AdminCanvas.vue",
     "frontend/src/components/BlockRenderer.vue",
