@@ -20,7 +20,7 @@
 | `005b2-dict-codegen-export.md` | Draft | 005b2-dict-codegen-export（项目字典常量文件与 Element Plus 字典下拉/Tag 代码导出穿透） |
 | `005c-sql-relations-backend-codegen.md` | Done | 005c-sql-relations-backend-codegen（004 多表 1:N 事务保存与 N:1 LEFT JOIN 向后端代码生成穿透） |
 | `006a1-editable-subtable-schema-and-ui.md` | Draft | 006a1-editable-subtable-schema-and-ui（主子表行内编辑区块 EditableSubTable 定义与画布/演示态编辑） |
-| `006a2-subtable-aggregate-and-export.md` | Draft | 006a2-subtable-aggregate-and-export（子表行内/主表聚合公式 SUM/COUNT 与 Element Plus 可编辑子表导出） |
+| `006a2-subtable-aggregate-and-export.md` | Done | 006a2-subtable-aggregate-and-export（子表行内/主表聚合公式 SUM/COUNT 与 Element Plus 可编辑子表导出） |
 | `006b-relation-picker-component.md` | Draft | 006b-relation-picker-component（N:1 关联主数据弹窗选择器 relation_picker 全链路与 004c 默认映射） |
 | `006c1-excel-dict-validation-backend.md` | Draft | 006c1-excel-dict-validation-backend（Excel 后端导出/导入接入项目字典转译与合法性校验） |
 | `006c2-excel-buttons-and-import-modal.md` | Draft | 006c2-excel-buttons-and-import-modal（Excel 前端导出/导入按钮预设、上传错误回显弹窗代码生成与演示态模拟） |

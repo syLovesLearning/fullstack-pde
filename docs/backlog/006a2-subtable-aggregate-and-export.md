@@ -11,7 +11,7 @@ max_files: 5
 
 # 006a2：子表行内/主表聚合公式（SUM/COUNT）与前端代码导出
 
-- **状态**：Approved  
+- **状态**：Done  
 - **分支**：`feat/006a2-subtable-aggregate-and-export`  
 - **优先级**：P1
 
