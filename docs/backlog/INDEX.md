@@ -26,3 +26,7 @@
 | `006c2-excel-buttons-and-import-modal.md` | Draft | 006c2-excel-buttons-and-import-modal（Excel 前端导出/导入按钮预设、上传错误回显弹窗代码生成与演示态模拟） |
 | `007a-workflow-binding-and-status-dict.md` | Draft | 007a-workflow-binding-and-status-dict（业务页面与 FlowCanvas 审批流绑定及状态枚举自动推导） |
 | `007b-demo-workflow-runner.md` | Draft | 007b-demo-workflow-runner（DemoPreviewModal 审批流真运行：提交/分支/驳回/按钮显隐） |
+| `008a1-reverse-sync-scanner-api.md` | Draft | 008a1-reverse-sync-scanner-api（Code-to-Schema 反向扫描接口） |
+| `008a2-reverse-sync-ui-and-hooks.md` | Draft | 008a2-reverse-sync-ui-and-hooks（反向同步前端面板与 Hook 绑定） |
+| `008b1-rbac-permission-matrix-ui.md` | Draft | 008b1-rbac-permission-matrix-ui（页面/字段/按钮级 RBAC 权限矩阵建模 UI） |
+| `008b2-rbac-dual-codegen-export.md` | Draft | 008b2-rbac-dual-codegen-export（RBAC 权限双端代码生成穿透） |
