@@ -12,7 +12,7 @@ max_files: 6
 
 # 009c1：存量超大文件拆解（一）— pde_ai_service.py 拆分为 4 个 <=200 行模块
 
-- **状态**：Draft  
+- **状态**：Approved  
 - **分支**：`feat/009c1-refactor-ai-service-split`  
 - **优先级**：P2
 
