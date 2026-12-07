@@ -14,6 +14,14 @@
       @apply-local-schema="handleApplyLocalSchema"
     />
     <PermissionMatrixModal v-if="showPermMatrixModal" :page="currentPage" :role="role" @close="showPermMatrixModal = false" />
+    <AiModulePlannerModal
+      v-if="showAiPlannerModal"
+      :token="token"
+      :project-id="currentProjectId"
+      :role="role"
+      @close="showAiPlannerModal = false"
+      @committed="handleAiModuleCommitted"
+    />
     <PageMenuSidebar
       :pages="pages"
       :active-page-id="activePageId"
@@ -72,6 +80,7 @@
           <button class="demo-launch-btn" @click="showDemoModal = true">▶ 演示 / Mock</button>
           <button class="codegen-launch-btn" @click="showCodegenModal = true">⚡ 生成 Vue3 代码</button>
           <button v-if="role !== 'readonly'" @click="showReverseSyncModal = true">⇄ 反向同步</button>
+          <button v-if="role !== 'readonly'" @click="showAiPlannerModal = true">✨ AI 建模块</button>
           <button class="primary" @click="exportStandaloneHtml(currentPage)">导出 HTML</button>
         </div>
       </header>
@@ -194,6 +203,7 @@ import {
 } from '../api/pdeClient'
 import { listProjectDicts, upsertProjectDict, type ProjectDictItem } from '../api/pdeDictClient'
 import AdminCanvas from '../components/AdminCanvas.vue'
+import AiModulePlannerModal from '../components/AiModulePlannerModal.vue'
 import DemoPreviewModal from '../components/DemoPreviewModal.vue'
 import CodegenPreviewModal from '../components/CodegenPreviewModal.vue'
 import VersionDiffModal from '../components/VersionDiffModal.vue'
@@ -245,11 +255,21 @@ const showCodegenModal = ref(false)
 const showVersionModal = ref(false)
 const showReverseSyncModal = ref(false)
 const showPermMatrixModal = ref(false)
+const showAiPlannerModal = ref(false)
 const scannedHooks = ref<Array<{ name: string; source_file: string; signature?: string }>>([])
 const handleSyncMockData = (rows: Record<string, any>[]) => {
   const eid = primaryEntity.value?.entityId || 'ent_default'
   currentPage.value.mockData = currentPage.value.mockData || {}
   currentPage.value.mockData[eid] = rows
+}
+
+const handleAiModuleCommitted = async (payload: { firstPageId?: string }) => {
+  if (!currentProjectId.value) return
+  await loadProjectPages(currentProjectId.value)
+  if (payload?.firstPageId && pages.some((p) => p.meta.pageId === payload.firstPageId)) {
+    selectPage(payload.firstPageId)
+  }
+  flashNotice('AI 建模块已落库，页面树与项目字典已刷新')
 }
 const jsonText = ref('')
 const chatLogs = reactive<AiChatLogItem[]>([])

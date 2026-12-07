@@ -44,6 +44,7 @@
 | `frontend/src/App.vue` | App |
 | `frontend/src/components/AdminCanvas.vue` | AdminCanvas |
 | `frontend/src/components/AiChatDrawer.vue` | AiChatDrawer |
+| `frontend/src/components/AiModulePlannerModal.vue` | AiModulePlannerModal |
 | `frontend/src/components/ApiTester.vue` | ApiTester |
 | `frontend/src/components/BlockRenderer.vue` | BlockRenderer |
 | `frontend/src/components/CodegenPreviewModal.vue` | CodegenPreviewModal |
