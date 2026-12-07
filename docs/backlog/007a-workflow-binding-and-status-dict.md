@@ -12,7 +12,7 @@ max_files: 6
 
 # 007a：业务页面与 FlowCanvas 审批流绑定及状态枚举自动推导
 
-- **状态**：InReview  
+- **状态**：Done  
 - **分支**：feat/007a-workflow-binding-and-status-dict  
 - **优先级**：P1
 
