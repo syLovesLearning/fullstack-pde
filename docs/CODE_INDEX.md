@@ -67,6 +67,7 @@
 | `frontend/src/utils/actionRunner.ts` | PageRuntimeContext, runFieldEvents, runButtonAction, runComputedFields, isFieldReadonly, runOnLoadApiFields |
 | `frontend/src/utils/aiMockModifier.ts` | applySimulatedAiInstruction |
 | `frontend/src/utils/backendExporter.ts` | toEntitySlug, toTableName, toClassName, generateBackendPageFiles, generateBackendProjectBundle |
+| `frontend/src/utils/dictExporter.ts` | generateFrontendDictFile, PROJECT_DICTS, getDictOptions, getDictLabel, getDictTagType, renderDictSelectHtml, renderDictTableColHtml |
 | `frontend/src/utils/frontendExporter.ts` | GeneratedFileMap, generateCoreRuntimeFiles, HttpRequestOptions, pdeHttpRequest, PdePageProps, PdePageContext, usePdePage, installPdeErrorLocator, PageNodeBundle, generatePageTriplet, buildPageNodeBundle, use, generateModuleFolderBundles, generatedRoutes, generateStarterShellFiles, generateProjectScaffoldBundle, generateSafeIncrementalBundle |
 | `frontend/src/utils/htmlExporter.ts` | exportStandaloneHtml |
 | `frontend/src/utils/mockApiEngine.ts` | MockApiLog, generateSingleMockRow, generateMockDataset, extractPageEndpoints, simulateMockApiCall, simulateFieldInitApi |

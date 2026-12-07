@@ -1,7 +1,7 @@
 <template>
   <div class="pde-studio" @click="showBlockPicker = false">
     <DemoPreviewModal v-if="showDemoModal" :current-page="currentPage" :all-pages="pages" :project-dicts="projectDicts" @close="showDemoModal = false" @sync-mock-data="handleSyncMockData" />
-    <CodegenPreviewModal v-if="showCodegenModal" :token="token" :current-page="currentPage" :all-pages="pages" @close="showCodegenModal = false" />
+    <CodegenPreviewModal v-if="showCodegenModal" :token="token" :current-page="currentPage" :all-pages="pages" :project-dicts="projectDicts" @close="showCodegenModal = false" />
     <VersionDiffModal v-if="showVersionModal" :current-page="currentPage" :all-pages="pages" :versions="versions" :role="role" @close="showVersionModal = false" @create-snapshot="handleCreateSnapshot" @rollback="handleRollback" @apply-patched-schema="handleApplyPatchedSchema" />
     <PageMenuSidebar
       :pages="pages"
