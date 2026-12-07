@@ -41,7 +41,8 @@ export type UiComponentType =
   | 'datetimerange'
   | 'time'
   | 'upload'
-  | 'custom';
+  | 'custom'
+  | 'relation_picker';
 
 export interface FieldOptionItem {
   label: string;
@@ -68,6 +69,14 @@ export interface UiComponentProps {
   clearable?: boolean;
   accept?: string;
   limit?: number;
+  /** 006b: relation_picker 关联主数据目标表（如 customer/supplier）。 */
+  relationTargetTable?: string;
+  /** 006b: 回填取值字段（缺省 id）。 */
+  relationValueField?: string;
+  /** 006b: 展示字段（缺省 name）。 */
+  relationDisplayField?: string;
+  /** 006b: 选中后按 { 目标行字段: 表单回填字段 } 回填其他关联属性。 */
+  backfillMap?: Record<string, string>;
 }
 export type FieldStatusState = 'confirmed' | 'pending_api' | 'pending_confirm' | 'deprecated';
 

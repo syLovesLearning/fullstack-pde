@@ -165,6 +165,10 @@
                             <option value="">请选择{{ getFieldLabel(activePage, fk) }}</option>
                             <option v-for="opt in resolveFieldDictOptions(activePage, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                           </select>
+                          <div v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'relation_picker'" class="rp-cell">
+                            <input :value="formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)" />
+                            <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)" @click="openRelationPicker('main', fk)">🔍 选择</button>
+                          </div>
                           <textarea
                             v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'textarea'"
                             v-model="formState[fk]"
@@ -342,6 +346,10 @@
                       <option value="">请选择{{ getFieldLabel(activePage, fk) }}</option>
                       <option v-for="opt in resolveFieldDictOptions(activePage, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                     </select>
+                    <div v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'relation_picker'" class="rp-cell">
+                      <input :value="formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)" />
+                      <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(activePage, fk), activePageMode, fieldStates[fk]?.disabled)" @click="openRelationPicker('main', fk)">🔍 选择</button>
+                    </div>
                     <textarea
                       v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'textarea'"
                       v-model="formState[fk]"
@@ -544,6 +552,10 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                             <option value="">请选择{{ getFieldLabel(topModal.page, fk) }}</option>
                             <option v-for="opt in resolveFieldDictOptions(topModal.page, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                           </select>
+                          <div v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'relation_picker'" class="rp-cell">
+                            <input :value="topModal.formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)" />
+                            <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)" @click="openRelationPicker('modal', fk)">🔍 选择</button>
+                          </div>
                           <textarea
                             v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'textarea'"
                             v-model="topModal.formState[fk]"
@@ -621,6 +633,10 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                       <option value="">请选择{{ getFieldLabel(topModal.page, fk) }}</option>
                       <option v-for="opt in resolveFieldDictOptions(topModal.page, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                     </select>
+                    <div v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'relation_picker'" class="rp-cell">
+                      <input :value="topModal.formState[fk]" readonly placeholder="请选择..." :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)" />
+                      <button type="button" class="rp-pick-btn" :disabled="isFieldReadonly(getFieldObj(topModal.page, fk), topModal.mode, topModal.fieldStates[fk]?.disabled)" @click="openRelationPicker('modal', fk)">🔍 选择</button>
+                    </div>
                     <textarea
                       v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'textarea'"
                       v-model="topModal.formState[fk]"
@@ -692,6 +708,17 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
         </div>
       </div>
     </div>
+
+    <!-- 006b: 关联主数据弹窗选择器（relation_picker），选中后回填主/子页面表单 -->
+    <RelationPickerModal
+      :visible="!!pickerState"
+      :title="pickerFieldObj ? `选择${pickerFieldObj.label || pickerState?.fk}` : '选择主数据'"
+      :target-table="pickerFieldObj?.uiProps?.relationTargetTable || 'master_data'"
+      :value-field="pickerFieldObj?.uiProps?.relationValueField"
+      :display-field="pickerFieldObj?.uiProps?.relationDisplayField"
+      @close="pickerState = null"
+      @select="onRelationPicked"
+    />
   </div>
 </template>
 
@@ -702,6 +729,7 @@ import type { ProjectDictItem } from '../api/pdeDictClient';
 import { isFieldReadonly, runButtonAction, runComputedFields, runFieldEvents, runOnLoadApiFields, type PageRuntimeContext } from '../utils/actionRunner';
 import { recomputeSubtableRows } from '../utils/subtableCompute';
 import EditableSubTable from './EditableSubTable.vue';
+import RelationPickerModal from './RelationPickerModal.vue';
 import {
   extractPageEndpoints,
   generateMockDataset,
@@ -1150,6 +1178,32 @@ const closeTopModal = () => {
   if (modalStack.length) modalStack.pop();
 };
 
+// 006b: relation_picker 关联主数据弹窗（scope 区分主页面表单与子页面弹窗表单）
+const pickerState = ref<{ scope: 'main' | 'modal'; fk: string } | null>(null);
+const openRelationPicker = (scope: 'main' | 'modal', fk: string) => {
+  pickerState.value = { scope, fk };
+};
+const pickerFieldObj = computed(() => {
+  if (!pickerState.value) return undefined;
+  const pg = pickerState.value.scope === 'modal' ? topModal.value?.page : activePage.value;
+  return pg ? getFieldObj(pg, pickerState.value.fk) : undefined;
+});
+const onRelationPicked = (row: Record<string, any>) => {
+  const cur = pickerState.value;
+  if (!cur) return;
+  const pg = cur.scope === 'modal' ? topModal.value?.page : activePage.value;
+  const form = cur.scope === 'modal' ? topModal.value?.formState : formState;
+  if (!pg || !form) return;
+  const up = getFieldObj(pg, cur.fk)?.uiProps || {};
+  form[cur.fk] = row[up.relationValueField || up.relationDisplayField || 'id'];
+  for (const [srcKey, targetFk] of Object.entries(up.backfillMap || {})) {
+    form[targetFk] = row[srcKey];
+  }
+  pickerState.value = null;
+  if (cur.scope === 'modal') onModalFieldTrigger(cur.fk, form[cur.fk], 'onChange');
+  else onFieldTrigger(pg, cur.fk, form[cur.fk], 'onChange');
+};
+
 if (activePageMode.value === 'create') { Object.keys(formState).forEach((k) => delete formState[k]); Object.assign(formState, initScopedFormState(activePage.value, {})); }
 runComputedFields(activePage.value.domainModel.entities[0]?.fields, { formState, fieldStates });
 void initExternalFieldsForCtx(activePage.value, formState, fieldStates, activePageMode.value);
@@ -1241,6 +1295,12 @@ const testEndpointMock = async (ep: { method: string; url: string }) => {
 .req { color: #ef4444; }
 .calc-tag { margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #dcfce7; color: #166534; font-size: 10px; font-weight: 600; }
 .api-tag { margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #dbeafe; color: #1e40af; font-size: 10px; font-weight: 600; }
+.rp-cell { display: flex; gap: 6px; align-items: stretch; }
+.rp-cell input { flex: 1; }
+.rp-cell input:disabled { background: #f8fafc; cursor: not-allowed; }
+.rp-pick-btn { padding: 0 12px; border: 1px solid #cbd5e1; background: #f8fafc; color: #2563eb; border-radius: 5px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.rp-pick-btn:hover:not(:disabled) { background: #eff6ff; }
+.rp-pick-btn:disabled { color: #94a3b8; cursor: not-allowed; }
 .sm-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mode-pills { display: inline-flex; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
 .mode-pills button { border: none; background: #1e293b; color: #94a3b8; padding: 3px 9px; font-size: 11px; cursor: pointer; }

@@ -534,7 +534,8 @@ function renderElementControlHtml(
   modelExpr: string,
   disabledExpr: string,
   changeHandler: string,
-  isFilter = false
+  isFilter = false,
+  hooks?: Set<string>
 ): string {
   const label = escAttr(f?.label || fk);
   const p = f?.uiProps || {};
@@ -542,6 +543,12 @@ function renderElementControlHtml(
     f?.uiComponent ||
     (f?.type === 'decimal' || f?.type === 'number' ? 'number' : f?.type === 'date' ? 'date' : f?.type === 'boolean' ? 'switch' : 'input');
 
+  if (comp === 'relation_picker') {
+    // 006b: 关联主数据弹窗选择器 —— 只读回显 + 「选择」按钮触发 logic.onPick_<fk> 钩子
+    const pickSlug = fk.replace(/[^a-zA-Z0-9_]/g, '_');
+    hooks?.add(`onPick_${pickSlug}`);
+    return `<el-input v-model="${modelExpr}" readonly placeholder="请选择..."><template #append><el-button :disabled="${disabledExpr}" @click="logic.onPick_${pickSlug}?.(ctx)">选择</el-button></template></el-input>`;
+  }
   if (comp === 'textarea') {
     return `<el-input v-model="${modelExpr}" type="textarea" :rows="${isFilter ? 1 : 2}" :disabled="${disabledExpr}" placeholder="请输入${label}" @change="${changeHandler}" />`;
   }
@@ -643,7 +650,7 @@ ${renderOptionsTags(f, 'el-checkbox')}
   return `<el-input v-model="${modelExpr}" clearable :disabled="${disabledExpr}" placeholder="请输入${label}" @change="${changeHandler}" />`;
 }
 
-function renderFormItemVue(fk: string, fieldMap: Map<string, EntityField>, span: number): string {
+function renderFormItemVue(fk: string, fieldMap: Map<string, EntityField>, span: number, hooks?: Set<string>): string {
   const f = fieldMap.get(fk);
   const label = escAttr(f?.label || fk);
   const safeFk = escAttr(fk);
@@ -667,7 +674,8 @@ function renderFormItemVue(fk: string, fieldMap: Map<string, EntityField>, span:
     propExpr,
     `ctx.isReadonly('${safeFk}')`,
     `(v: any) => onFieldInput('${safeFk}', v)`,
-    false
+    false,
+    hooks
   );
   const fullRowComps = new Set(['textarea', 'daterange', 'datetimerange', 'upload', 'checkbox', 'slider']);
   const colSpan = fullRowComps.has(comp) ? 24 : span;
@@ -777,7 +785,7 @@ ${actionColHtml}${dataCols}
     const span = Math.max(6, Math.floor(24 / cols));
     const fks: string[] = blk.props?.formFields || [];
     const fieldsListLiteral = `[${fks.map((k) => `'${k.replace(/'/g, "\\'")}'`).join(', ')}]`;
-    const items = fks.map((fk) => renderFormItemVue(fk, fieldMap, span)).join('\n');
+    const items = fks.map((fk) => renderFormItemVue(fk, fieldMap, span, hooksCollected)).join('\n');
     return `    <!-- [${blk.type}] ${blk.title} -->
     <el-card shadow="never" class="pde-block-card">
       <template #header>

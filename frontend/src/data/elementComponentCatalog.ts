@@ -20,6 +20,7 @@ export const ELEMENT_COMPONENT_CATALOG: ElementComponentMeta[] = [
   { value: 'multi_select', label: '多选下拉 (el-select multiple)', shortLabel: '多选下拉', elTag: 'el-select', defaultDataType: 'array', hasOptions: true, defaultProps: { multiple: true, filterable: true, clearable: true, options: [{ label: '选项一', value: '1' }, { label: '选项二', value: '2' }] } },
   { value: 'cascader', label: '级联选择 (el-cascader)', shortLabel: '级联', elTag: 'el-cascader', defaultDataType: 'array', hasOptions: true, defaultProps: { clearable: true, filterable: true } },
   { value: 'tree_select', label: '树形选择 (el-tree-select)', shortLabel: '树选择', elTag: 'el-tree-select', defaultDataType: 'string', hasOptions: true, defaultProps: { clearable: true, filterable: true } },
+  { value: 'relation_picker', label: '关联主数据弹窗 (relation_picker)', shortLabel: '主数据弹窗', elTag: 'PdeRelationPicker', defaultDataType: 'string' },
   { value: 'radio', label: '单选框组 (el-radio-group)', shortLabel: '单选组', elTag: 'el-radio-group', defaultDataType: 'enum', hasOptions: true, defaultProps: { options: [{ label: '是', value: '1' }, { label: '否', value: '0' }] } },
   { value: 'checkbox', label: '多选框组 (el-checkbox-group)', shortLabel: '多选组', elTag: 'el-checkbox-group', defaultDataType: 'array', hasOptions: true, defaultProps: { options: [{ label: '选项A', value: 'A' }, { label: '选项B', value: 'B' }] } },
   { value: 'switch', label: '开关切换 (el-switch)', shortLabel: '开关', elTag: 'el-switch', defaultDataType: 'boolean', defaultProps: { activeText: '是', inactiveText: '否' } },
