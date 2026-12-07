@@ -23,13 +23,13 @@
 | :--- | :--- | :--- | :--- |
 | **M1** | `App.vue` / `PasscodeGate.vue` / `api/auth.py` | 开发一键切角色、口令门、注册/登录、JWT 读写权限隔离 | 已完成 |
 | **M2** | `PdeProjectManager.vue` / `PageMenuSidebar.vue` | 多项目 CRUD、默认 4 页种子初始化、父子页面树、复制/合并 Tab、父页字段同步 | 已完成 |
-| **M3** | `PdeStudioView.vue` / `AdminCanvas` / `FlowCanvas` / `ScreenCanvas` | 四类画布可视化编辑、区块模板、字段契约与 Element 组件属性配置、独立 HTML 导出 | 已完成（含 2 处 TS 类型待修） |
+| **M3** | `PdeStudioView.vue` / `AdminCanvas` / `FlowCanvas` / `ScreenCanvas` | 四类画布可视化编辑、区块模板、字段契约与 Element 组件属性配置、独立 HTML 导出 | 已完成 |
 | **M4** | `AiChatDrawer.vue` / `pde_ai_service.py` / `pdeOpsApplier.ts` | 声明式 14 种原子操作 `ops[]` AI 改页、Schema 裁剪、无 Key 规则兜底、画布高亮确认 | 已完成 |
 | **M5** | `VisionImportView.vue` / `from-image(-stream)` | 截图上传 → 多模型 SSE 流式识图建页、字段勾选过滤、新建/合并入页、本地历史与 Trace | 已完成 |
 | **M6** | `SqlFieldImportView.vue` | 粘贴 `CREATE TABLE` SQL DDL 自动解析字段/类型/组件映射并批量建页或导入 | 已完成 |
 | **M7** | `DemoPreviewModal.vue` / `actionRunner.ts` / `mockApiEngine.ts` | 实时可交互原型演示（新增/编辑/只读态、多级跳转、弹窗栈、联动/公式、Mock 接口日志） | 已完成 |
 | **M8** | `VersionDiffModal.vue` / `VersionDiffBody.vue` / `schemaVersionDiff.ts` | 页面版本快照保存、A/B 语义级 Diff 对比、勾选补丁局部应用、整页回滚 | 已完成 |
-| **M9** | `CodegenPreviewModal.vue` / `frontendExporter.ts` / `backendExporter.ts` / `sync_from_downloads.py` | Vue3+Element Plus 与 FastAPI 全栈代码预览、3 类 Zip 导出、一键安全同步到本地目录 | 已完成（含 1 处 TS 类型待修） |
+| **M9** | `CodegenPreviewModal.vue` / `frontendExporter.ts` / `backendExporter.ts` / `sync_from_downloads.py` | Vue3+Element Plus 与 FastAPI 全栈代码预览、3 类 Zip 导出、一键安全同步到本地目录 | 已完成 |
 | **M10** | `ApiTester.vue` / `build.py` / `run.py` / `getLogs.py` | 内置接口测试台、一键开发启停、生产打包部署、线上日志拉取、代码地图生成 | 已完成 |
 
 ---
@@ -109,6 +109,8 @@
 
 ## 4. 后端 REST 接口实际清单（以 `backend/src/api/` 为准）
 
+> 全部接口的请求体/响应契约详见 `docs/API_SPEC.md`，并由 `backend/tests/test_api_spec_sync.py` 与 `src.main.app` 实际路由做防漂移核对。
+
 | Method | Path | 说明 | `API_SPEC.md` 同步状态 |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/health` | 健康检查 | 已同步 |
@@ -116,20 +118,20 @@
 | `GET/POST/PUT/DELETE` | `/api/v1/pde/projects[/{project_id}]` | 项目 CRUD（4 个接口） | 已同步 |
 | `GET/POST/PUT/DELETE` | `/api/v1/pde/projects/{project_id}/pages[/{page_id}]` | 页面 CRUD（4 个接口） | 已同步 |
 | `GET/POST` | `/api/v1/pde/projects/{project_id}/pages/{page_id}/versions[/{version_id}/rollback]` | 版本列表、创建快照、回滚（3 个接口） | 已同步 |
-| `POST` | `/api/v1/pde/projects/{project_id}/pages/{page_id}/ai-modify` | AI 声明式 `ops[]` 改页 | 需更新（旧文档仍写 `patch_js`） |
-| `POST` | `/api/v1/pde/projects/{project_id}/pages/from-image` | 识图建页（非流式） | 待补充进 `API_SPEC.md` |
-| `POST` | `/api/v1/pde/projects/{project_id}/pages/from-image-stream` | 识图建页（SSE 流式） | 待补充进 `API_SPEC.md` |
-| `POST` | `/api/v1/pde/export-frontend-zip` | 打包导出前端/全栈 Zip | 待补充进 `API_SPEC.md` |
-| `POST` | `/api/v1/pde/sync-to-local` | 一键安全同步生成代码到本地目录 | 待补充进 `API_SPEC.md` |
+| `POST` | `/api/v1/pde/projects/{project_id}/pages/{page_id}/ai-modify` | AI 声明式 `ops[]` 改页，返回 `{mode, summary, ops[], source}` | 已同步（fix-003 修正，移除旧版可执行 JS 补丁描述） |
+| `POST` | `/api/v1/pde/projects/{project_id}/pages/from-image` | 识图建页（非流式） | 已同步（fix-003 补录） |
+| `POST` | `/api/v1/pde/projects/{project_id}/pages/from-image-stream` | 识图建页（SSE 流式） | 已同步（fix-003 补录） |
+| `POST` | `/api/v1/pde/export-frontend-zip` | 打包导出前端/全栈 Zip | 已同步（fix-003 补录） |
+| `POST` | `/api/v1/pde/sync-to-local` | 一键安全同步生成代码到本地目录 | 已同步（fix-003 补录） |
+| `GET/PUT/DELETE` | `/api/v1/pde/projects/{project_id}/dicts[/{dict_code}]` | 项目级字典接口（002c，3 个接口） | 已同步（fix-003 补录） |
+| `GET/PUT` | `/api/v1/pde/projects/{project_id}/models` | 项目 SQL 表结构与关系接口（004a，2 个接口） | 已同步（fix-003 补录） |
 
 ---
 
 ## 5. 当前已知基线瑕疵与技术债（盘点实证）
 
-1. **前端 `vue-tsc --noEmit` 存在 4 处类型报错**（`vite build` 虽可通过，但类型检查失败）：
-   - `frontend/src/api/client.ts:15`：缺少 `frontend/src/vite-env.d.ts`（`ImportMeta.env` 未声明）；
-   - `frontend/src/utils/frontendExporter.ts:689`：`actionConfig.actionType` 类型可为 `undefined`，不满足 `ActionButtonItem[]`；
-   - `frontend/src/views/PdeStudioView.vue:274, 691`：漏导入 `PdeBlock` 类型。
-2. **文档滞后**：`docs/API_SPEC.md` 缺少识图、Zip 导出与本地同步 4 个接口，且 `ai-modify` 仍为旧版 `patch_js` 描述；`docs/ARCHITECTURE.md` 尚未体现 `pde_ai_service`、`VisionImportView`、`SqlFieldImportView`、`DemoPreviewModal`、`CodegenPreviewModal` 等新模块。
-3. **测试覆盖偏薄**：`backend/tests/` 目前仅 1 个 `test_api_smoke.py`（`1 passed`），缺少针对 AI Ops 裁剪/兜底、本地安全同步、前端代码生成器等核心链路的单测。
-4. **单文件膨胀**：全仓已有 22 个文件超过 200 行（最重为 `frontendExporter.ts` 1208L、`DemoPreviewModal.vue` 1116L、`PdeStudioView.vue` 842L、`pde_ai_service.py` 781L、`backendExporter.ts` 749L、`pdeOpsApplier.ts` 650L），后续若接入 ZCode 派单需先做豁免或渐进拆分。
+1. **前端类型检查已清零**：`vue-tsc --noEmit` 全仓 0 error（fix-003 已核验；基线期 `client.ts` / `frontendExporter.ts` / `PdeStudioView.vue` 的 4 处报错均已修复）。
+2. **文档已对齐（fix-003）**：`docs/API_SPEC.md` 补齐识图建页、Zip 导出、本地同步、项目字典（002c）与 SQL 表模型（004a）共 9 个接口，`ai-modify` 响应契约修正为 `{mode, summary, ops[], source}`；`docs/ARCHITECTURE.md` 已补全 `pde_dict.py`、`pde_model.py`、`pde_ai_service.py`、`VisionImportView.vue`、`SqlFieldImportView.vue`、`SqlModelsSidebar.vue`、`DemoPreviewModal.vue`、`CodegenPreviewModal.vue`、`VersionDiffModal.vue`、`sqlDdlParser.ts`、`relationFormGenerator.ts`。
+3. **接口防漂移已接入**：新增 `backend/tests/test_api_spec_sync.py`，将 `src.main.app` 中全部 `/api/v1/` 路由与 `docs/API_SPEC.md` 自动核对，文档漂移将直接导致门禁失败。
+4. **测试覆盖仍偏薄**：`backend/tests/` 现有 `test_api_smoke.py` 与 `test_api_spec_sync.py`，仍缺少针对 AI Ops 裁剪/兜底、本地安全同步、前端代码生成器等核心链路的深度单测。
+5. **单文件膨胀**：全仓已有 22 个文件超过 200 行（最重为 `frontendExporter.ts` 1208L、`DemoPreviewModal.vue` 1116L、`PdeStudioView.vue` 842L、`pde_ai_service.py` 781L、`backendExporter.ts` 749L、`pdeOpsApplier.ts` 650L），已在 `scripts/verify.py` 存量豁免；后续拆单时优先拆独立小文件，严禁继续大幅堆砌。
