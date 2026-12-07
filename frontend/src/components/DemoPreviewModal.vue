@@ -737,6 +737,7 @@ import {
   simulateMockApiCall,
   type MockApiLog,
 } from '../utils/mockApiEngine';
+import { exportRowsAsCsvDownload } from '../utils/excelFrontendSnippet';
 
 const props = defineProps<{
   currentPage: PdeSchema;
@@ -1056,7 +1057,54 @@ const onModalFieldTrigger = (fk: string, val: any, trigger: 'onChange' | 'onBlur
   runComputedFields(pg.domainModel.entities[0]?.fields, ctx, fk);
 };
 
+// 006c2: Excel 按钮演示态 —— 导出下载当前筛选数据 CSV；导入生成模拟校验日志（含错误行示例）
+const handleDemoExcelExport = () => {
+  const fields = activePage.value.domainModel.entities[0]?.fields || [];
+  const dtBlk = activePage.value.blocks.find((b) => b.type === 'DataTable');
+  const columns: string[] = dtBlk?.props?.columns || fields.map((f) => f.key);
+  exportRowsAsCsvDownload(`${activePage.value.meta.pageId}-mock.csv`, columns, fields, displayedRows.value, props.projectDicts);
+  apiLogs.unshift({
+    id: `log_xls_export_${Date.now()}`,
+    time: new Date().toLocaleTimeString(),
+    method: 'GET',
+    url: `/api/${activePage.value.meta.pageId}/excel/export`,
+    status: 200,
+    durationMs: 12,
+    requestPayload: { filteredRows: displayedRows.value.length },
+    responseBody: { format: 'csv', rows: displayedRows.value.length },
+    summary: `演示态导出：已下载 ${displayedRows.value.length} 条筛选后 Mock 数据的 CSV 文件`,
+  });
+  flashToast('📤 已导出当前筛选数据 CSV（演示态一键下载）');
+};
+
+const handleDemoExcelImport = () => {
+  const errField = activePage.value.domainModel.entities[0]?.fields?.[0]?.key || 'name';
+  const simRes = { inserted: 2, updated: 1, errors: [{ row: 4, field: errField, message: '示例校验错误' }] };
+  apiLogs.unshift({
+    id: `log_xls_import_${Date.now()}`,
+    time: new Date().toLocaleTimeString(),
+    method: 'POST',
+    url: `/api/${activePage.value.meta.pageId}/excel/import`,
+    status: 200,
+    durationMs: 18,
+    requestPayload: { file: 'demo-import.xlsx' },
+    responseBody: simRes,
+    summary: `模拟导入校验：新增 ${simRes.inserted} 条 / 更新 ${simRes.updated} 条 / 错误 ${simRes.errors.length} 条`,
+  });
+  flashToast('📥 模拟导入完成：新增 2、更新 1、错误 1（第 4 行字段校验失败，详见接口日志）');
+};
+
 const triggerButton = (btn: ActionButtonItem, row?: Record<string, any>) => {
+  // 006c2: Excel 导入/导出按钮演示态拦截（文案 + actionConfig 双通道识别）
+  const cfgApi = `${btn.actionConfig?.apiUrl || ''}${btn.targetApi || ''}`;
+  if (btn.label.includes('导出 Excel') || btn.actionConfig?.uiCommand === 'exportStream' || cfgApi.includes('/excel/export')) {
+    handleDemoExcelExport();
+    return;
+  }
+  if (btn.label.includes('导入 Excel') || cfgApi.includes('/excel/import')) {
+    handleDemoExcelImport();
+    return;
+  }
   const defaultChild = props.allPages.find((p) => p.meta.parentPageId === activePage.value.meta.pageId);
   const inferredMode: PageOpenMode = btn.label.includes('详情') || btn.label.includes('查看') ? 'view' : row ? 'edit' : 'create';
   const cfg = btn.actionConfig || {
