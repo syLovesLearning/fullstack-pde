@@ -34,6 +34,15 @@
       <!-- 主页面渲染区 -->
       <main class="demo-stage">
         <div class="stage-container">
+          <!-- 007b: 绑定审批流时在主画布顶部渲染演示态审批栏（真运行分流/通过/驳回） -->
+          <DemoWorkflowBar
+            v-if="boundFlowPage"
+            :workflow="boundFlowPage.workflow"
+            :current-status="workflowStatus"
+            :role="role"
+            :row="workflowRow"
+            @action="handleWorkflowAction"
+          />
           <!-- 页面顶部面包屑/返回条（跳转后方便在页面内直接返回） -->
           <div v-if="pageHistory.length" class="stage-breadcrumb">
             <button type="button" class="inline-back-btn" @click="goBackPage">
@@ -66,7 +75,7 @@
 
                   <div v-if="sub.type === 'ButtonBar'" class="dc-btn-bar">
                     <button
-                      v-for="btn in sub.props.buttons || []"
+                      v-for="btn in visibleBtns(sub.props.buttons)"
                       :key="btn.id"
                       type="button"
                       class="rt-btn"
@@ -100,7 +109,7 @@
                           <th style="width: 34px; text-align: center;">
                             <input type="checkbox" :checked="isAllSelected" @change="toggleSelectAll" />
                           </th>
-                          <th v-if="(sub.props.rowActions || []).length">操作</th>
+                          <th v-if="visibleBtns(sub.props.rowActions).length">操作</th>
                           <th v-for="col in sub.props.columns || []" :key="col">{{ getFieldLabel(activePage, col) }}</th>
                         </tr>
                       </thead>
@@ -111,7 +120,7 @@
                           </td>
                           <td v-if="(sub.props.rowActions || []).length" class="act-td">
                             <button
-                              v-for="act in sub.props.rowActions"
+                              v-for="act in visibleBtns(sub.props.rowActions)"
                               :key="act.id"
                               type="button"
                               class="mini-rt-btn"
@@ -241,7 +250,7 @@
             <!-- 1. ButtonBar -->
             <div v-else-if="blk.type === 'ButtonBar'" class="dc-btn-bar">
               <button
-                v-for="btn in blk.props.buttons || []"
+                v-for="btn in visibleBtns(blk.props.buttons)"
                 :key="btn.id"
                 type="button"
                 class="rt-btn"
@@ -277,7 +286,7 @@
                     <th style="width: 34px; text-align: center;">
                       <input type="checkbox" :checked="isAllSelected" @change="toggleSelectAll" />
                     </th>
-                    <th v-if="(blk.props.rowActions || []).length">操作</th>
+                    <th v-if="visibleBtns(blk.props.rowActions).length">操作</th>
                     <th v-for="col in blk.props.columns || []" :key="col">{{ getFieldLabel(activePage, col) }}</th>
                   </tr>
                 </thead>
@@ -288,7 +297,7 @@
                     </td>
                     <td v-if="(blk.props.rowActions || []).length" class="act-td">
                       <button
-                        v-for="act in blk.props.rowActions"
+                        v-for="act in visibleBtns(blk.props.rowActions)"
                         :key="act.id"
                         type="button"
                         class="mini-rt-btn"
@@ -728,6 +737,8 @@ import type { ActionButtonItem, FieldOptionItem, PageOpenMode, PdeBlock, PdeSche
 import type { ProjectDictItem } from '../api/pdeDictClient';
 import { isFieldReadonly, runButtonAction, runComputedFields, runFieldEvents, runOnLoadApiFields, type PageRuntimeContext } from '../utils/actionRunner';
 import { recomputeSubtableRows } from '../utils/subtableCompute';
+import { isButtonVisibleByStatus, runWorkflowAction } from '../utils/workflowRunner';
+import DemoWorkflowBar from './DemoWorkflowBar.vue';
 import EditableSubTable from './EditableSubTable.vue';
 import RelationPickerModal from './RelationPickerModal.vue';
 import {
@@ -739,11 +750,16 @@ import {
 } from '../utils/mockApiEngine';
 import { exportRowsAsCsvDownload } from '../utils/excelFrontendSnippet';
 
-const props = defineProps<{
-  currentPage: PdeSchema;
-  allPages: PdeSchema[];
-  projectDicts?: ProjectDictItem[];
-}>();
+const props = withDefaults(
+  defineProps<{
+    currentPage: PdeSchema;
+    allPages: PdeSchema[];
+    projectDicts?: ProjectDictItem[];
+    /** 007b: 演示者角色（admin 可审批所有节点，否则需匹配节点配置角色），缺省 admin。 */
+    role?: string;
+  }>(),
+  { role: 'admin' },
+);
 
 const emit = defineEmits<{
   (e: 'close'): void;
@@ -965,6 +981,43 @@ const toggleSelectRow = (id: any) => {
   const idx = selectedRowIds.value.indexOf(id);
   if (idx >= 0) selectedRowIds.value.splice(idx, 1);
   else selectedRowIds.value.push(id);
+};
+
+// 007b: 绑定审批流的演示态真运行 —— 审批栏渲染、按钮显隐过滤与审批动作落地
+const boundFlowPage = computed(() => {
+  const bindId = activePage.value.meta.boundWorkflowPageId;
+  if (!bindId) return undefined;
+  return props.allPages.find((p) => p.meta.pageId === bindId && p.meta.pageKind === 'flow');
+});
+const workflowStatus = computed(() => String(formState.status || ''));
+const workflowRow = computed(() => ({
+  ...(displayedRows.value[0] || mockRows.value[0] || {}),
+  status: workflowStatus.value,
+}));
+const visibleBtns = (list?: ActionButtonItem[]) =>
+  (list || []).filter((btn) => isButtonVisibleByStatus(btn, workflowStatus.value));
+
+const handleWorkflowAction = (payload: { action: 'submit' | 'approve' | 'reject'; comment: string }) => {
+  if (!boundFlowPage.value) return;
+  const fromStatus = workflowStatus.value;
+  const res = runWorkflowAction(boundFlowPage.value.workflow, payload.action, workflowRow.value, payload.comment);
+  formState.status = res.nextStatus;
+  const targets = mockRows.value.filter((r, i) => selectedRowIds.value.includes(r.id ?? i));
+  const first = displayedRows.value[0] || mockRows.value[0];
+  if (!targets.length && first) targets.push(first);
+  for (const r of targets) r.status = res.nextStatus;
+  apiLogs.unshift({
+    id: `log_wf_${Date.now()}`,
+    time: new Date().toLocaleTimeString(),
+    method: 'POST',
+    url: `/api/workflow/${payload.action}`,
+    status: 200,
+    durationMs: 9,
+    requestPayload: { action: payload.action, comment: payload.comment, fromStatus },
+    responseBody: { nextStatus: res.nextStatus, nodeTitle: res.nodeTitle, trace: res.trace },
+    summary: res.trace,
+  });
+  flashToast(`🔀 ${res.trace}`);
 };
 
 const buildCtx = (row?: Record<string, any>): PageRuntimeContext => ({

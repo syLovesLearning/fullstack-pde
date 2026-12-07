@@ -42,6 +42,7 @@
 | `frontend/src/components/BlockRenderer.vue` | BlockRenderer |
 | `frontend/src/components/CodegenPreviewModal.vue` | CodegenPreviewModal |
 | `frontend/src/components/DemoPreviewModal.vue` | DemoPreviewModal |
+| `frontend/src/components/DemoWorkflowBar.vue` | DemoWorkflowBar |
 | `frontend/src/components/EditableSubTable.vue` | EditableSubTable |
 | `frontend/src/components/FlowCanvas.vue` | FlowCanvas |
 | `frontend/src/components/PageMenuSidebar.vue` | PageMenuSidebar |
@@ -84,6 +85,7 @@
 | `frontend/src/utils/schemaVersionDiff.ts` | DiffPatchItem, LineDiffRow, SchemaDiffReport, computeLineDiff, diffPageSchemas, applySelectedPatches |
 | `frontend/src/utils/sqlDdlParser.ts` | SqlColumnDef, SqlTableDef, SqlRelationDef, parseMultiSqlDdl |
 | `frontend/src/utils/subtableCompute.ts` | evaluateAggregateExpression, recomputeSubtableRows, renderEditableSubTableVue |
+| `frontend/src/utils/workflowRunner.ts` | WorkflowStepResult, WorkflowActionResult, evaluateConditionExpr, resolveNextApproval, runWorkflowAction, isButtonVisibleByStatus |
 | `frontend/src/utils/workflowStatusSync.ts` | deriveWorkflowStatusOptions, buildWorkflowDictCode |
 | `frontend/src/views/PdeStudioView.vue` | PdeStudioView |
 | `frontend/src/views/SqlFieldImportView.vue` | SqlFieldImportView |
