@@ -129,6 +129,7 @@
                 v-else
                 :block="activeBlock"
                 :available-fields="primaryEntity?.fields || []"
+                :all-blocks="currentPage.blocks"
               />
             </template>
             <DomainModelPanel v-else-if="activeTab === 'domain'" :entity="primaryEntity" :pages="pages" :current-page="currentPage" :focused-field-key="focusedFieldKey" :focus-seq="focusSeq" />
