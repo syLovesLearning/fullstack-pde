@@ -60,6 +60,7 @@
 | `frontend/src/components/PdeProjectManager.vue` | PdeProjectManager |
 | `frontend/src/components/ProjectDictsSidebar.vue` | ProjectDictsSidebar |
 | `frontend/src/components/RelationPickerModal.vue` | RelationPickerModal |
+| `frontend/src/components/ReverseSyncModal.vue` | ReverseSyncModal |
 | `frontend/src/components/ScreenCanvas.vue` | ScreenCanvas |
 | `frontend/src/components/SqlModelsSidebar.vue` | SqlModelsSidebar |
 | `frontend/src/components/VersionDiffBody.vue` | VersionDiffBody |

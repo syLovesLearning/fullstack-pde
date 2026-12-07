@@ -1,6 +1,11 @@
 <template>
   <div v-if="block" class="panel-card">
     <div class="panel-title">区块属性 · {{ block.type }}</div>
+    <datalist id="pdeHookOptions">
+      <option v-for="h in availableHooks || []" :key="`${h.source_file}#${h.name}`" :value="h.name">
+        {{ h.source_file }}{{ h.signature ? ` · (${h.signature})` : '' }}
+      </option>
+    </datalist>
     <div class="field-row"><label>显示标题</label><input v-model="block.title" /></div>
     <div class="grid-2">
       <div class="field-row"><label>X 起点</label><input v-model.number="block.grid.x" type="number" min="0" max="11" /></div>
@@ -30,7 +35,7 @@
             <option value="uiAction">动作: UI 指令 (uiAction)</option>
             <option value="hook">动作: 原生钩子 (*.logic.ts)</option>
           </select>
-          <input v-if="(btn.actionConfig?.actionType || 'apiRequest') === 'hook'" v-model="ensureAction(btn).onClickHook" placeholder="钩子名如 onBatchApprove" />
+          <input v-if="(btn.actionConfig?.actionType || 'apiRequest') === 'hook'" v-model="ensureAction(btn).onClickHook" list="pdeHookOptions" placeholder="钩子名如 onBatchApprove" />
           <input v-else-if="['openModal', 'navigate'].includes(btn.actionConfig?.actionType || '')" v-model="ensureAction(btn).targetPageKey" placeholder="目标页面 pageId" />
           <select v-else-if="btn.actionConfig?.actionType === 'uiAction'" v-model="ensureAction(btn).uiCommand">
             <option value="resetForm">重置表单</option>
@@ -108,7 +113,7 @@
             <option value="hook">动作: 原生钩子 (*.logic.ts)</option>
           </select>
           <input v-if="['openModal', 'navigate'].includes(act.actionConfig?.actionType || (act.targetApi ? '' : 'openModal'))" v-model="ensureAction(act).targetPageKey" placeholder="目标子页 pageId" />
-          <input v-else-if="act.actionConfig?.actionType === 'hook'" v-model="ensureAction(act).onClickHook" placeholder="钩子名如 onRowCustom" />
+          <input v-else-if="act.actionConfig?.actionType === 'hook'" v-model="ensureAction(act).onClickHook" list="pdeHookOptions" placeholder="钩子名如 onRowCustom" />
           <input v-else v-model="act.targetApi" placeholder="接口如 DELETE /api/orders/:id" />
         </div>
         <div v-if="['openModal', 'navigate'].includes(act.actionConfig?.actionType || (act.targetApi ? '' : 'openModal'))" class="row-2">
@@ -164,7 +169,12 @@ import { BUTTON_PRESETS } from '../../data/buttonPresets';
 import { saveReusablePreset } from '../../utils/reusableFields';
 import type { EntityField, PdeBlock } from '../../types/pde';
 
-const props = defineProps<{ block?: PdeBlock; availableFields: EntityField[]; allBlocks?: PdeBlock[] }>();
+const props = defineProps<{
+  block?: PdeBlock;
+  availableFields: EntityField[];
+  allBlocks?: PdeBlock[];
+  availableHooks?: Array<{ name: string; source_file: string; signature?: string }>;
+}>();
 const selectedPresetIdx = ref(0);
 const fieldQuery = ref('');
 
