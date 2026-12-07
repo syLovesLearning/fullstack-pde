@@ -3,6 +3,7 @@ import type { ProjectDictItem } from '../api/pdeDictClient';
 import { generateBackendPageFiles, generateBackendProjectBundle } from './backendExporter';
 import type { ProjectSqlModels } from './backendRelationExporter';
 import { generateFrontendDictFile, renderDictSelectHtml, renderDictTableColHtml } from './dictExporter';
+import { renderEditableSubTableVue } from './subtableCompute';
 
 export interface GeneratedFileMap {
   [relativePath: string]: string;
@@ -190,9 +191,31 @@ export function usePdePage<TForm extends Record<string, any> = Record<string, an
 
   const isVisible = (fieldKey: string): boolean => fieldStates[fieldKey]?.visible !== false;
 
+  // 006a2: 主表聚合公式支持 SUM(items.amount) / COUNT(items) / AVG(items.amount)
+  const evalAggregateExpr = (expr: string): number | undefined => {
+    if (!/\\b(SUM|COUNT|AVG)\\s*\\(/.test(expr)) return undefined;
+    const replaced = expr.replace(/(SUM|AVG|COUNT)\\s*\\(\\s*([a-zA-Z_][a-zA-Z0-9_]*)(?:\\s*\\.\\s*([a-zA-Z_][a-zA-Z0-9_]*))?\\s*\\)/g, (_m: string, fn: string, arrKey: string, fieldKey?: string) => {
+      const arr = (formState as any)[arrKey];
+      if (!Array.isArray(arr) || !arr.length) return '0';
+      if (fn === 'COUNT') return String(arr.length);
+      const nums = arr.map((r: any) => Number(fieldKey ? r?.[fieldKey] : r)).filter((n: number) => Number.isFinite(n));
+      const sum = nums.reduce((a: number, b: number) => a + b, 0);
+      const val = fn === 'AVG' && nums.length ? sum / nums.length : sum;
+      return String(Math.round(val * 100) / 100);
+    });
+    const aggRaw = evalSafeExpr(replaced, undefined, formState);
+    return typeof aggRaw === 'number' && Number.isFinite(aggRaw) ? aggRaw : undefined;
+  };
+
   const recomputeAll = () => {
     for (const f of fields) {
       if (f.sourceType !== 'computed' || !f.computeSpec?.expression) continue;
+      const aggVal = evalAggregateExpr(f.computeSpec.expression);
+      if (aggVal !== undefined) {
+        const ap = typeof f.computeSpec.precision === 'number' ? f.computeSpec.precision : 2;
+        (formState as any)[f.key] = Math.round(aggVal * Math.pow(10, ap)) / Math.pow(10, ap);
+        continue;
+      }
       const raw = evalSafeExpr(f.computeSpec.expression, (formState as any)[f.key], formState);
       if (typeof raw === 'number' && Number.isFinite(raw)) {
         const p = typeof f.computeSpec.precision === 'number' ? f.computeSpec.precision : 2;
@@ -794,6 +817,11 @@ ${inner}
     <el-tabs model-value="${firstTab}">
 ${panes}
     </el-tabs>`;
+  }
+
+  if (blk.type === 'EditableSubTable') {
+    // 006a2: 可编辑子表委派独立渲染器，导出 Element Plus 行内编辑组件
+    return renderEditableSubTableVue(blk, fieldMap);
   }
 
   const disp: string[] = blk.props?.displayFields || [];

@@ -5,6 +5,7 @@ import type {
   ButtonActionConfig,
   PageOpenMode,
 } from '../types/pde';
+import { evaluateAggregateExpression } from './subtableCompute';
 
 export interface PageRuntimeContext {
   formState: Record<string, any>;
@@ -223,6 +224,15 @@ export function runComputedFields(
         continue;
       }
       if (explicitDeps.length === 0 && !referencedInExpr) {
+        continue;
+      }
+    }
+
+    // 006a2: 聚合公式（SUM/COUNT/AVG）优先走专用求值器，随子表变更实时刷新主表聚合字段
+    if (/\b(SUM|COUNT|AVG)\s*\(/.test(expr)) {
+      const aggVal = evaluateAggregateExpression(expr, ctx.formState, f.computeSpec.precision ?? 2);
+      if (aggVal !== undefined) {
+        ctx.formState[f.key] = aggVal;
         continue;
       }
     }
