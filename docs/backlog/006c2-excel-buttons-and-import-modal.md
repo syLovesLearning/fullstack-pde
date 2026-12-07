@@ -11,7 +11,7 @@ max_files: 5
 
 # 006c2：Excel 前端导入/导出按钮预设、弹窗代码生成与演示态模拟
 
-- **状态**：Draft  
+- **状态**：Approved  
 - **分支**：`feat/006c2-excel-buttons-and-import-modal`  
 - **优先级**：P1
 
