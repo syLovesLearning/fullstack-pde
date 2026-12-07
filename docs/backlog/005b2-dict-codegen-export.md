@@ -11,7 +11,7 @@ max_files: 5
 
 # 005b2：字段字典向前端代码导出穿透
 
-- **状态**：Draft  
+- **状态**：Approved  
 - **分支**：`feat/005b2-dict-codegen-export`  
 - **优先级**：P0
 
