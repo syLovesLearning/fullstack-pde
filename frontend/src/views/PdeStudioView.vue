@@ -131,7 +131,7 @@
               <div class="ver-box">
                 <div class="ver-head">
                   <strong>历史版本快照 ({{ versions.length }})</strong>
-                  <button v-if="role !== 'readonly'" class="mini-btn" @click="handleCreateSnapshot">
+                  <button v-if="role !== 'readonly'" class="mini-btn" @click="handleCreateSnapshot()">
                     + 打快照
                   </button>
                 </div>
@@ -778,18 +778,27 @@ async function handleApplyPatchedSchema(nextSchema: PdeSchema) {
   }
 }
 
-async function handleCreateSnapshot() {
+function bumpPatchVersion(ver: string): string {
+  const parts = ver.split('.').map((n) => parseInt(n, 10) || 0)
+  while (parts.length < 3) parts.push(0)
+  parts[2] += 1
+  return parts.slice(0, 3).join('.')
+}
+
+async function handleCreateSnapshot(customNote?: string) {
   if (!currentProjectId.value || props.role === 'readonly') return
   await saveCurrentPage()
-  const note = prompt('请输入快照备注（可选）：', `v${currentPage.value.meta.version} 快照`)
+  const note = (typeof customNote === 'string' ? customNote.trim() : '') || prompt('请输入快照备注（可选）：', `v${currentPage.value.meta.version} 快照`)
   if (note === null) return
+  const nextVersion = bumpPatchVersion(currentPage.value.meta.version)
   try {
     await createPageVersion(props.token, currentProjectId.value, activePageId.value, {
-      version: currentPage.value.meta.version,
+      version: nextVersion,
       note,
     })
+    currentPage.value.meta.version = nextVersion
     await loadVersions()
-    flashNotice('已创建版本快照')
+    flashNotice(`已创建版本快照 v${nextVersion}`)
   } catch (err) {
     flashNotice(err instanceof Error ? `快照失败：${err.message}` : '快照失败')
   }

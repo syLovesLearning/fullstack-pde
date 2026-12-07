@@ -7,7 +7,7 @@
           <strong>{{ currentPage.meta.pageName }}</strong>
         </div>
         <div class="vdm-actions">
-          <button type="button" class="vdm-btn" @click="$emit('create-snapshot')">+ 保存当前为新快照</button>
+          <button type="button" class="vdm-btn" @click="$emit('create-snapshot', snapshotNote)">+ 保存当前为新快照</button>
           <button
             v-if="selectedPatchIds.length && role !== 'readonly'"
             type="button"
@@ -22,6 +22,13 @@
 
       <div class="vdm-body">
         <aside class="vdm-sidebar">
+          <div class="vdm-sec-hdr">保存当前为新快照</div>
+          <div class="save-area">
+            <input v-model="snapshotNote" class="snap-input" placeholder="快照备注（可选）" />
+            <div class="quick-tags">
+              <button v-for="tag in QUICK_TAGS" :key="tag" type="button" class="quick-tag" :class="{ on: snapshotNote === tag }" @click="snapshotNote = tag">{{ tag }}</button>
+            </div>
+          </div>
           <div class="vdm-sec-hdr">选择对比版本（A 基准 → B 目标）</div>
           <div class="ver-row" :class="{ active: targetId === '__CURRENT__' }">
             <div class="ver-meta">
@@ -34,11 +41,12 @@
             </div>
           </div>
 
-          <div v-for="v in versions" :key="v.id" class="ver-row" :class="{ active: baseId === v.id || targetId === v.id }">
+          <div v-for="(v, vIdx) in versions" :key="v.id" class="ver-row" :class="{ active: baseId === v.id || targetId === v.id }">
             <div class="ver-meta">
               <strong>v{{ v.version }}</strong>
               <span class="v-note">{{ v.note || '历史快照' }}</span>
               <small>{{ v.created_at }}</small>
+              <small class="ver-summary">{{ versionSummary(vIdx) }}</small>
             </div>
             <div class="ver-picks">
               <button type="button" class="tag-btn" :class="{ on: baseId === v.id }" title="设为对比基准 A" @click="baseId = v.id">A</button>
@@ -57,9 +65,9 @@
               <span class="pill del">-{{ report.stats.removed }} 删除</span>
             </div>
             <div class="mode-tabs">
-              <button type="button" :class="{ active: viewMode === 'patches' }" @click="viewMode = 'patches'">结构化 Diff 补丁</button>
-              <button type="button" :class="{ active: viewMode === 'vue' }" @click="viewMode = 'vue'">Vue3 代码 Diff</button>
-              <button type="button" :class="{ active: viewMode === 'sql' }" @click="viewMode = 'sql'">后端 DDL Diff</button>
+              <button type="button" :class="{ active: viewMode === 'patches' }" @click="viewMode = 'patches'">变更清单 (推荐)</button>
+              <button type="button" :class="{ active: viewMode === 'vue' }" @click="viewMode = 'vue'">Vue3 源码对比</button>
+              <button type="button" :class="{ active: viewMode === 'sql' }" @click="viewMode = 'sql'">DDL 源码对比</button>
             </div>
           </div>
 
@@ -90,7 +98,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'close'): void;
-  (e: 'create-snapshot'): void;
+  (e: 'create-snapshot', note?: string): void;
   (e: 'rollback', versionId: string): void;
   (e: 'apply-patched-schema', nextSchema: PdeSchema): void;
 }>();
@@ -99,6 +107,17 @@ const baseId = ref<string>(props.versions[0]?.id || '__CURRENT__');
 const targetId = ref<string>('__CURRENT__');
 const viewMode = ref<'patches' | 'vue' | 'sql'>('patches');
 const selectedPatchIds = ref<string[]>([]);
+const QUICK_TAGS = ['初稿', '评审定稿', 'AI改前备份'];
+const snapshotNote = ref('');
+
+const statsOf = (s: PdeSchema) => ({ f: (s.domainModel?.entities || []).reduce((m, e) => m + (e.fields?.length || 0), 0), b: (s.blocks?.length || 0) + (s.screenView?.blocks?.length || 0) });
+
+const versionSummary = (idx: number) => {
+  const cur = statsOf(props.versions[idx]?.schema_json || props.currentPage);
+  const prev = statsOf(idx === 0 ? props.currentPage : props.versions[idx - 1]?.schema_json || props.currentPage);
+  const fmt = (d: number) => (d > 0 ? `+${d}` : String(d));
+  return `fields: ${cur.f} 个 · blocks: ${cur.b} 块 · ${idx === 0 ? '较当前' : '较上一版'} ${fmt(cur.f - prev.f)} / ${fmt(cur.b - prev.b)}`;
+};
 
 watch(
   () => props.versions,
@@ -148,6 +167,12 @@ const handleApplyPatches = () => {
 .vdm-body { flex: 1; display: flex; overflow: hidden; }
 .vdm-sidebar { width: 310px; border-right: 1px solid #e2e8f0; background: #f8fafc; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .vdm-sec-hdr { font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 2px; }
+.save-area { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 8px; }
+.snap-input { padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; }
+.quick-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.quick-tag { padding: 2px 8px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 999px; font-size: 11px; cursor: pointer; }
+.quick-tag.on { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+.ver-summary { color: #6366f1; font-size: 10px; }
 .ver-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; }
 .ver-row.active { border-color: #6366f1; background: #eef2ff; }
 .ver-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }
