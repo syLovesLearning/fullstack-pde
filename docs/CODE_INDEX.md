@@ -80,6 +80,7 @@
 | `frontend/src/utils/schemaDiff.ts` | MetaDiffItem, FieldDiffItem, BlockDiffItem, WorkflowNodeDiffItem, SchemaDiffResult, computeSchemaDiff |
 | `frontend/src/utils/schemaVersionDiff.ts` | DiffPatchItem, LineDiffRow, SchemaDiffReport, computeLineDiff, diffPageSchemas, applySelectedPatches |
 | `frontend/src/utils/sqlDdlParser.ts` | SqlColumnDef, SqlTableDef, SqlRelationDef, parseMultiSqlDdl |
+| `frontend/src/utils/subtableCompute.ts` | evaluateAggregateExpression, recomputeSubtableRows, renderEditableSubTableVue |
 | `frontend/src/views/PdeStudioView.vue` | PdeStudioView |
 | `frontend/src/views/SqlFieldImportView.vue` | SqlFieldImportView |
 | `frontend/src/views/VisionImportView.vue` | VisionImportView |

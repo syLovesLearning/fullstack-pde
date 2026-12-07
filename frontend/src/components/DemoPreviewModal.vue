@@ -411,7 +411,8 @@
                 :allow-add="blk.props.allowAdd"
                 :allow-delete="blk.props.allowDelete"
                 :project-dicts="projectDicts"
-                @cell-change="onSubCellChange"
+                @update:modelValue="refreshSubtableComputed(activePage, formState, fieldStates, $event)"
+                @cell-change="onSubCellChange($event, activePage, formState, fieldStates)"
               />
             </div>
 
@@ -676,7 +677,8 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                 :allow-add="blk.props.allowAdd"
                 :allow-delete="blk.props.allowDelete"
                 :project-dicts="projectDicts"
-                @cell-change="onSubCellChange"
+                @update:modelValue="refreshSubtableComputed(topModal.page, topModal.formState, topModal.fieldStates, $event)"
+                @cell-change="onSubCellChange($event, topModal.page, topModal.formState, topModal.fieldStates)"
               />
             </div>
 
@@ -698,6 +700,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import type { ActionButtonItem, FieldOptionItem, PageOpenMode, PdeBlock, PdeSchema } from '../types/pde';
 import type { ProjectDictItem } from '../api/pdeDictClient';
 import { isFieldReadonly, runButtonAction, runComputedFields, runFieldEvents, runOnLoadApiFields, type PageRuntimeContext } from '../utils/actionRunner';
+import { recomputeSubtableRows } from '../utils/subtableCompute';
 import EditableSubTable from './EditableSubTable.vue';
 import {
   extractPageEndpoints,
@@ -1078,8 +1081,29 @@ function buildSubTablePayload(pg: PdeSchema, sourceState: Record<string, any>): 
 
 const subFieldKeyOf = (blk: PdeBlock) => blk.props?.subFieldKey || 'items';
 
-const onSubCellChange = (payload: { rowIndex: number; fieldKey: string; value: any }) => {
+// 006a2: 子表变更联动 —— 先重算子表行内公式，再刷新主表聚合字段（SUM/COUNT/AVG）
+const refreshSubtableComputed = (
+  pg: PdeSchema,
+  form: Record<string, any>,
+  fs: Record<string, { visible: boolean; disabled: boolean; required: boolean }>,
+  changedRows?: Record<string, any>[]
+) => {
+  const fields = pg.domainModel.entities[0]?.fields || [];
+  const rowSets = Array.isArray(changedRows)
+    ? [changedRows]
+    : collectSubTableKeys(pg).map((k) => form[k]).filter((r) => Array.isArray(r));
+  for (const rows of rowSets) recomputeSubtableRows(rows, fields);
+  runComputedFields(fields, { formState: form, fieldStates: fs });
+};
+
+const onSubCellChange = (
+  payload: { rowIndex: number; fieldKey: string; value: any },
+  pg: PdeSchema,
+  form: Record<string, any>,
+  fs: Record<string, { visible: boolean; disabled: boolean; required: boolean }>
+) => {
   flashToast(`[子表联动] 第 ${payload.rowIndex + 1} 行 ${payload.fieldKey} 已改为 ${String(payload.value)}`);
+  refreshSubtableComputed(pg, form, fs);
 };
 
 const submitFormMock = async (blk: any) => {
