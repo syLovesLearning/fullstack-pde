@@ -18,4 +18,4 @@
 | `005a-project-dict-sidebar.md` | Draft | 005a-project-dict-sidebar（左侧工作台「项目字典」Tab 面板与 CRUD 封装，对接 002c 接口） |
 | `005b1-field-dict-binding-and-preview.md` | Draft | 005b1-field-dict-binding-and-preview（EntityField.dictCode 绑定、演示态彩色 Tag 与 Mock 采样联动） |
 | `005b2-dict-codegen-export.md` | Draft | 005b2-dict-codegen-export（项目字典常量文件与 Element Plus 字典下拉/Tag 代码导出穿透） |
-| `005c-sql-relations-backend-codegen.md` | Draft | 005c-sql-relations-backend-codegen（004 多表 1:N 事务保存与 N:1 LEFT JOIN 向后端代码生成穿透） |
+| `005c-sql-relations-backend-codegen.md` | Done | 005c-sql-relations-backend-codegen（004 多表 1:N 事务保存与 N:1 LEFT JOIN 向后端代码生成穿透） |
