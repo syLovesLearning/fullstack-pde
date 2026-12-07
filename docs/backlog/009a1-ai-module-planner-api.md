@@ -12,7 +12,7 @@ max_files: 6
 
 # 009a1：项目级 Multi-Step AI 规划器后端接口（SSE \+ 离线确定性兜底）
 
-- **状态**：InReview  
+- **状态**：Done  
 - **分支**：`feat/009a1-ai-module-planner-api`  
 - **优先级**：P2
 
