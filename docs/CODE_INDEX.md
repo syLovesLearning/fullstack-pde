@@ -34,6 +34,7 @@
 | :--- | :--- |
 | `frontend/src/api/client.ts` | UserInfo, AuthResponse, apiUrl, apiRequest, fetchAuthMode, devLogin, passcodeLogin, loginUser, registerUser, fetchMe |
 | `frontend/src/api/pdeClient.ts` | AiModifyResult, listPdeProjects, createPdeProject, updatePdeProject, deletePdeProject, listPdePages, savePdePage, deletePdePage, listPageVersions, createPageVersion, rollbackPageVersion, aiModifyPdePage, createPageFromImage |
+| `frontend/src/api/pdeDictClient.ts` | ProjectDictOption, ProjectDictItem, listProjectDicts, upsertProjectDict, deleteProjectDict |
 | `frontend/src/App.vue` | App |
 | `frontend/src/components/AdminCanvas.vue` | AdminCanvas |
 | `frontend/src/components/AiChatDrawer.vue` | AiChatDrawer |
@@ -52,6 +53,7 @@
 | `frontend/src/components/panels/WorkflowConfigPanel.vue` | WorkflowConfigPanel |
 | `frontend/src/components/PasscodeGate.vue` | PasscodeGate |
 | `frontend/src/components/PdeProjectManager.vue` | PdeProjectManager |
+| `frontend/src/components/ProjectDictsSidebar.vue` | ProjectDictsSidebar |
 | `frontend/src/components/ScreenCanvas.vue` | ScreenCanvas |
 | `frontend/src/components/SqlModelsSidebar.vue` | SqlModelsSidebar |
 | `frontend/src/components/VersionDiffBody.vue` | VersionDiffBody |

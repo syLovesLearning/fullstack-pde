@@ -4,6 +4,7 @@
       <div class="side-tabs">
         <button :class="{ active: sideTab === 'pages' }" @click.stop="sideTab = 'pages'">页面树</button>
         <button :class="{ active: sideTab === 'models' }" @click.stop="sideTab = 'models'">表与关系</button>
+        <button :class="{ active: sideTab === 'dicts' }" @click.stop="sideTab = 'dicts'">项目字典</button>
       </div>
       <template v-if="sideTab === 'pages'">
         <div class="hdr-top">
@@ -37,7 +38,7 @@
     </div>
 
     <SqlModelsSidebar
-      v-else-if="projectId"
+      v-else-if="sideTab === 'models' && projectId"
       :token="token || ''"
       :project-id="projectId"
       :role="role || 'user'"
@@ -45,6 +46,15 @@
       @generated-page="$emit('generated-page', $event)"
     />
     <div v-else-if="sideTab === 'models'" class="models-hint">请先选择项目后再维护表与关系</div>
+    <ProjectDictsSidebar
+      v-else-if="sideTab === 'dicts' && projectId"
+      :token="token || ''"
+      :project-id="projectId"
+      :role="role || 'user'"
+      class="models-fill"
+      @dicts-updated="$emit('dicts-updated', $event)"
+    />
+    <div v-else-if="sideTab === 'dicts'" class="models-hint">请先选择项目后再维护项目字典</div>
 
     <div v-if="ctxMenu.visible" class="ctx-menu" :style="{ left: `${ctxMenu.x}px`, top: `${ctxMenu.y}px` }" @click.stop>
       <div class="ctx-item" @click="copyPageIdFromCtx(ctxMenu.targetPageId)">📋 复制 pageId</div>
@@ -103,10 +113,12 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import type { PageKind, PdeSchema } from '../types/pde';
+import type { ProjectDictItem } from '../api/pdeDictClient';
 import SqlModelsSidebar from './SqlModelsSidebar.vue';
+import ProjectDictsSidebar from './ProjectDictsSidebar.vue';
 
 const props = defineProps<{ pages: PdeSchema[]; activePageId: string; highlightPageIds?: string[]; token?: string; projectId?: string; role?: string }>();
-const sideTab = ref<'pages' | 'models'>('pages');
+const sideTab = ref<'pages' | 'models' | 'dicts'>('pages');
 const emit = defineEmits<{
   (e: 'select', pageId: string): void;
   (e: 'remove', pageId: string): void;
@@ -114,6 +126,7 @@ const emit = defineEmits<{
   (e: 'duplicate', pageId: string): void;
   (e: 'merge-tabs', payload: { name: string; pageIds: string[] }): void;
   (e: 'generated-page', schema: PdeSchema): void;
+  (e: 'dicts-updated', dicts: ProjectDictItem[]): void;
 }>();
 
 const showModal = ref(false);
@@ -202,7 +215,7 @@ const confirmCreate = () => {
 <style scoped>
 .page-sidebar { width: 230px; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; border-right: 1px solid #1e293b; position: relative; }
 .side-header { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #1e293b; }
-.side-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.side-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .side-tabs button { padding: 5px 4px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; border-radius: 4px; cursor: pointer; font-size: 11px; }
 .side-tabs button.active { background: #172554; color: #38bdf8; border-color: #38bdf8; }
 .models-fill { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
