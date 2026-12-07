@@ -122,7 +122,10 @@
                             </button>
                           </td>
                           <td v-for="col in sub.props.columns || []" :key="col">
-                            <span>{{ row[col] ?? '-' }}</span>
+                            <template v-for="tag in [resolveDictTag(activePage, col, row[col])]" :key="col + '_tag'">
+                              <span v-if="tag" class="dict-tag" :class="tag.color">{{ tag.label }}</span>
+                              <span v-else>{{ row[col] ?? '-' }}</span>
+                            </template>
                             <button
                               v-for="cb in sub.props.columnButtons?.[col] || []"
                               :key="cb.id"
@@ -160,9 +163,7 @@
                             @change="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                           >
                             <option value="">请选择{{ getFieldLabel(activePage, fk) }}</option>
-                            <option value="标准选项A">标准选项A</option>
-                            <option value="特批选项B">特批选项B</option>
-                            <option value="企业级选项C">企业级选项C</option>
+                            <option v-for="opt in resolveFieldDictOptions(activePage, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                           </select>
                           <textarea
                             v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'textarea'"
@@ -294,7 +295,10 @@
                       </button>
                     </td>
                     <td v-for="col in blk.props.columns || []" :key="col">
-                      <span>{{ row[col] ?? '-' }}</span>
+                      <template v-for="tag in [resolveDictTag(activePage, col, row[col])]" :key="col + '_tag'">
+                        <span v-if="tag" class="dict-tag" :class="tag.color">{{ tag.label }}</span>
+                        <span v-else>{{ row[col] ?? '-' }}</span>
+                      </template>
                       <button
                         v-for="cb in blk.props.columnButtons?.[col] || []"
                         :key="cb.id"
@@ -336,9 +340,7 @@
                       @change="onFieldTrigger(activePage, fk, formState[fk], 'onChange')"
                     >
                       <option value="">请选择{{ getFieldLabel(activePage, fk) }}</option>
-                      <option value="标准选项A">标准选项A</option>
-                      <option value="特批选项B">特批选项B</option>
-                      <option value="企业级选项C">企业级选项C</option>
+                      <option v-for="opt in resolveFieldDictOptions(activePage, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                     </select>
                     <textarea
                       v-else-if="getFieldObj(activePage, fk)?.uiComponent === 'textarea'"
@@ -523,9 +525,7 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                             @change="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                           >
                             <option value="">请选择{{ getFieldLabel(topModal.page, fk) }}</option>
-                            <option value="标准选项A">标准选项A</option>
-                            <option value="特批选项B">特批选项B</option>
-                            <option value="企业级选项C">企业级选项C</option>
+                            <option v-for="opt in resolveFieldDictOptions(topModal.page, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                           </select>
                           <textarea
                             v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'textarea'"
@@ -602,9 +602,7 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
                       @change="onModalFieldTrigger(fk, topModal.formState[fk], 'onChange')"
                     >
                       <option value="">请选择{{ getFieldLabel(topModal.page, fk) }}</option>
-                      <option value="标准选项A">标准选项A</option>
-                      <option value="特批选项B">特批选项B</option>
-                      <option value="企业级选项C">企业级选项C</option>
+                      <option v-for="opt in resolveFieldDictOptions(topModal.page, fk)" :key="String(opt.value)" :value="opt.value">{{ opt.label }}</option>
                     </select>
                     <textarea
                       v-else-if="getFieldObj(topModal.page, fk)?.uiComponent === 'textarea'"
@@ -666,7 +664,8 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import type { ActionButtonItem, PageOpenMode, PdeBlock, PdeSchema } from '../types/pde';
+import type { ActionButtonItem, FieldOptionItem, PageOpenMode, PdeBlock, PdeSchema } from '../types/pde';
+import type { ProjectDictItem } from '../api/pdeDictClient';
 import { isFieldReadonly, runButtonAction, runComputedFields, runFieldEvents, runOnLoadApiFields, type PageRuntimeContext } from '../utils/actionRunner';
 import {
   extractPageEndpoints,
@@ -679,6 +678,7 @@ import {
 const props = defineProps<{
   currentPage: PdeSchema;
   allPages: PdeSchema[];
+  projectDicts?: ProjectDictItem[];
 }>();
 
 const emit = defineEmits<{
@@ -698,7 +698,7 @@ const mockRows = ref<Record<string, any>[]>(
   JSON.parse(JSON.stringify(activePage.value.mockData?.[entId.value] || []))
 );
 if (!mockRows.value.length) {
-  mockRows.value = generateMockDataset(activePage.value, 5);
+  mockRows.value = generateMockDataset(activePage.value, 5, props.projectDicts);
 }
 
 const mockJsonText = ref(JSON.stringify(mockRows.value, null, 2));
@@ -792,7 +792,7 @@ const loadPageRuntimeState = (pg: PdeSchema, incomingParams?: Record<string, any
   activePageMode.value = mode;
   const eid = pg.domainModel.entities[0]?.entityId || 'ent_default';
   const existing = JSON.parse(JSON.stringify(pg.mockData?.[eid] || []));
-  mockRows.value = existing.length ? existing : generateMockDataset(pg, 5);
+  mockRows.value = existing.length ? existing : generateMockDataset(pg, 5, props.projectDicts);
   Object.keys(fieldStates).forEach((k) => delete fieldStates[k]);
   Object.keys(formState).forEach((k) => delete formState[k]);
   const seed = mode === 'create' ? {} : (rowData || mockRows.value[0] || {});
@@ -832,6 +832,31 @@ const getFieldObj = (pg: PdeSchema, key: string) =>
   pg.domainModel.entities[0]?.fields.find((f) => f.key === key);
 const getFieldLabel = (pg: PdeSchema, key: string) =>
   getFieldObj(pg, key)?.label || key;
+
+// 005b1: 字段字典绑定 —— 表单下拉选项与表格彩色 Tag 的字典解析（未绑定时逐级回退）
+const resolveFieldDictOptions = (pg: PdeSchema, fk: string): FieldOptionItem[] => {
+  const f = getFieldObj(pg, fk);
+  if (f?.dictCode) {
+    const dict = (props.projectDicts || []).find((d) => d.dict_code === f.dictCode);
+    if (dict?.options?.length) {
+      return dict.options.map((o) => ({ label: o.label, value: o.value }));
+    }
+  }
+  if (f?.uiProps?.options?.length) return f.uiProps.options;
+  return [
+    { label: '标准选项A', value: '标准选项A' },
+    { label: '特批选项B', value: '特批选项B' },
+    { label: '企业级选项C', value: '企业级选项C' },
+  ];
+};
+
+const resolveDictTag = (pg: PdeSchema, fk: string, rawVal: any): { label: string; color: string } | undefined => {
+  const f = getFieldObj(pg, fk);
+  if (!f?.dictCode) return undefined;
+  const dict = (props.projectDicts || []).find((d) => d.dict_code === f.dictCode);
+  const hit = dict?.options?.find((o) => String(o.value) === String(rawVal ?? ''));
+  return hit ? { label: hit.label, color: hit.color } : undefined;
+};
 
 const pageEndpoints = computed(() => extractPageEndpoints(activePage.value));
 
@@ -1042,7 +1067,7 @@ runComputedFields(activePage.value.domainModel.entities[0]?.fields, { formState,
 void initExternalFieldsForCtx(activePage.value, formState, fieldStates, activePageMode.value);
 
 const regenerateMock = (count: number) => {
-  mockRows.value = generateMockDataset(activePage.value, count);
+  mockRows.value = generateMockDataset(activePage.value, count, props.projectDicts);
   Object.assign(formState, JSON.parse(JSON.stringify(mockRows.value[0] || {})));
   flashToast(`🎲 已自动生成 ${count} 条仿真 Mock 数据`);
 };
@@ -1176,4 +1201,10 @@ const testEndpointMock = async (ep: { method: string; url: string }) => {
 .sm-params { margin-left: 8px; color: #64748b; font-size: 11px; }
 .del-sm-btn { border: none; background: #fee2e2; color: #dc2626; padding: 4px 10px; border-radius: 5px; cursor: pointer; font-size: 12px; }
 .sm-body { padding: 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.dict-tag { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.dict-tag.blue { background: #dbeafe; color: #1d4ed8; }
+.dict-tag.green { background: #dcfce7; color: #166534; }
+.dict-tag.amber { background: #fef3c7; color: #92400e; }
+.dict-tag.red { background: #fee2e2; color: #991b1b; }
+.dict-tag.gray { background: #e2e8f0; color: #475569; }
 </style>

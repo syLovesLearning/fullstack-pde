@@ -150,6 +150,7 @@ export interface EntityField {
   group?: string;
   uiComponent?: UiComponentType;
   uiProps?: UiComponentProps;
+  dictCode?: string;
   customNote?: string;
   required?: boolean;
   editableOnCreateOnly?: boolean;

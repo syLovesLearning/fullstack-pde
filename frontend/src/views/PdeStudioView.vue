@@ -1,6 +1,6 @@
 <template>
   <div class="pde-studio" @click="showBlockPicker = false">
-    <DemoPreviewModal v-if="showDemoModal" :current-page="currentPage" :all-pages="pages" @close="showDemoModal = false" @sync-mock-data="handleSyncMockData" />
+    <DemoPreviewModal v-if="showDemoModal" :current-page="currentPage" :all-pages="pages" :project-dicts="projectDicts" @close="showDemoModal = false" @sync-mock-data="handleSyncMockData" />
     <CodegenPreviewModal v-if="showCodegenModal" :token="token" :current-page="currentPage" :all-pages="pages" @close="showCodegenModal = false" />
     <VersionDiffModal v-if="showVersionModal" :current-page="currentPage" :all-pages="pages" :versions="versions" :role="role" @close="showVersionModal = false" @create-snapshot="handleCreateSnapshot" @rollback="handleRollback" @apply-patched-schema="handleApplyPatchedSchema" />
     <PageMenuSidebar
@@ -10,6 +10,7 @@
       :token="token"
       :project-id="currentProjectId"
       :role="role"
+      @dicts-updated="(list) => (projectDicts = list)"
       @select="selectPage"
       @remove="removePage"
       @create="createPage"
@@ -129,7 +130,7 @@
                 :all-blocks="currentPage.blocks"
               />
             </template>
-            <DomainModelPanel v-else-if="activeTab === 'domain'" :entity="primaryEntity" :pages="pages" :current-page="currentPage" :blocks="currentPage.blocks" :focused-field-key="focusedFieldKey" :focus-seq="focusSeq" :can-sync-parent="Boolean(currentPage.meta.parentPageId && role !== 'readonly')" @sync-from-parent="handleSyncFromParent" />
+            <DomainModelPanel v-else-if="activeTab === 'domain'" :entity="primaryEntity" :pages="pages" :current-page="currentPage" :blocks="currentPage.blocks" :project-dicts="projectDicts" :focused-field-key="focusedFieldKey" :focus-seq="focusSeq" :can-sync-parent="Boolean(currentPage.meta.parentPageId && role !== 'readonly')" @sync-from-parent="handleSyncFromParent" />
             <div v-else-if="activeTab === 'meta'" class="meta-stack">
               <PageMetaPanel :schema="currentPage" :pages="pages" />
               <div class="ver-box">
@@ -177,6 +178,7 @@ import {
   rollbackPageVersion,
   savePdePage,
 } from '../api/pdeClient'
+import { listProjectDicts, type ProjectDictItem } from '../api/pdeDictClient'
 import AdminCanvas from '../components/AdminCanvas.vue'
 import DemoPreviewModal from '../components/DemoPreviewModal.vue'
 import CodegenPreviewModal from '../components/CodegenPreviewModal.vue'
@@ -252,6 +254,7 @@ const clearHighlights = (logIdx?: number) => {
   }
 }
 const versions = ref<PdeVersionItem[]>([])
+const projectDicts = ref<ProjectDictItem[]>([])
 const saving = ref(false)
 const isDirty = ref(false)
 const statusNotice = ref('')
@@ -320,6 +323,9 @@ async function loadProjectPages(projectId: string) {
     const records = await listPdePages(props.token, projectId)
     suppressDirty = true
     pages.splice(0, pages.length, ...(records.length ? records.map((r) => r.schema_json) : structuredClone(defaultPages)))
+    void listProjectDicts(props.token, projectId)
+      .then((list) => { projectDicts.value = list })
+      .catch(() => { projectDicts.value = [] })
     const firstVisible = pages.find((p) => !p.meta.hidden) || pages[0]
     const targetPg = props.initialPageId && pages.some((p) => p.meta.pageId === props.initialPageId && !p.meta.hidden) ? props.initialPageId : firstVisible.meta.pageId
     selectPage(targetPg)

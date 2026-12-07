@@ -1,4 +1,5 @@
 import type { EntityField, PdeSchema } from '../types/pde';
+import type { ProjectDictItem } from '../api/pdeDictClient';
 
 export interface MockApiLog {
   id: string;
@@ -17,13 +18,22 @@ const SAMPLE_PERSONS = ['张明远', '李思琪', '王建国', '陈晓峰', '赵
 const SAMPLE_STATUSES = ['待主管审批', '审批通过', '待总监特批', '执行中', '已完成'];
 const SAMPLE_CITIES = ['杭州', '上海', '苏州', '宁波', '深圳', '东莞'];
 
-export function generateSingleMockRow(fields: EntityField[], index: number): Record<string, any> {
+export function generateSingleMockRow(fields: EntityField[], index: number, projectDicts?: ProjectDictItem[]): Record<string, any> {
   const row: Record<string, any> = {
     id: `row_${Date.now().toString().slice(-4)}_${index + 1}`,
   };
   for (const f of fields) {
     const k = f.key.toLowerCase();
     const lbl = f.label || '';
+    // 005b1: 字段绑定项目字典（dictCode）且字典存在非空 options 时，优先采样字典选项值
+    if (f.dictCode && projectDicts?.length) {
+      const dict = projectDicts.find((d) => d.dict_code === f.dictCode);
+      if (dict?.options?.length) {
+        const opts = dict.options;
+        row[f.key] = opts[index % opts.length].value;
+        continue;
+      }
+    }
     if (k.includes('no') || k.includes('code') || lbl.includes('编号') || lbl.includes('单号') || lbl.includes('编码')) {
       const prefix = k.includes('quote') ? 'QT' : k.includes('sup') ? 'SUP' : 'DOC';
       row[f.key] = `${prefix}-202611-${String(index + 1).padStart(3, '0')}`;
@@ -57,10 +67,10 @@ export function generateSingleMockRow(fields: EntityField[], index: number): Rec
   return row;
 }
 
-export function generateMockDataset(page: PdeSchema, count = 5): Record<string, any>[] {
+export function generateMockDataset(page: PdeSchema, count = 5, projectDicts?: ProjectDictItem[]): Record<string, any>[] {
   const ent = page.domainModel.entities[0];
   const fields = ent?.fields || [];
-  return Array.from({ length: count }, (_, i) => generateSingleMockRow(fields, i));
+  return Array.from({ length: count }, (_, i) => generateSingleMockRow(fields, i, projectDicts));
 }
 
 export function extractPageEndpoints(page: PdeSchema): Array<{ method: string; url: string; source: string; desc: string }> {

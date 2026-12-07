@@ -155,7 +155,7 @@
                     <option v-for="c in ELEMENT_COMPONENT_CATALOG" :key="c.value" :value="c.value">{{ c.label }}</option>
                   </select>
                 </div>
-                <FieldUiPropsEditor v-if="f.uiComponent && f.uiComponent !== 'custom'" :field="f" />
+                <FieldUiPropsEditor v-if="f.uiComponent && f.uiComponent !== 'custom'" :field="f" :project-dicts="projectDicts" />
                 <input v-if="f.uiComponent === 'custom'" v-model="f.customNote" class="custom-note-inp" placeholder="自定义组件开发说明" />
                 <input v-model="f.interaction" placeholder="交互说明" />
                 <div class="row-2">
@@ -226,6 +226,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import type { ApiSourceSpec, ComputeSpec, EntityField, FieldStatusState, PdeBlock, PdeSchema } from '../../types/pde';
+import type { ProjectDictItem } from '../../api/pdeDictClient';
 import { deleteReusablePreset, listReusablePresets, saveReusablePreset, type ReusableFieldPreset } from '../../utils/reusableFields';
 import { ELEMENT_COMPONENT_CATALOG, getComponentMeta } from '../../data/elementComponentCatalog';
 import FieldUiPropsEditor from './FieldUiPropsEditor.vue';
@@ -240,6 +241,7 @@ const props = defineProps<{
   focusedFieldKey?: string;
   focusSeq?: number;
   canSyncParent?: boolean;
+  projectDicts?: ProjectDictItem[];
 }>();
 
 defineEmits<{ syncFromParent: [] }>();
