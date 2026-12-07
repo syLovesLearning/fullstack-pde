@@ -11,7 +11,7 @@ max_files: 5
 
 # 005c：004 多表关系向后端代码生成穿透（1:N 事务与 N:1 联查）
 
-- **状态**：Draft  
+- **状态**：Approved  
 - **分支**：`feat/005c-sql-relations-backend-codegen`  
 - **优先级**：P1
 
