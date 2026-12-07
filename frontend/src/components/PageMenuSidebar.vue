@@ -1,17 +1,23 @@
 <template>
   <aside class="page-sidebar" @click="closeMenus">
     <div class="side-header">
-      <div class="hdr-top">
-        <span>页面树 ({{ visiblePages.length }})</span>
-        <button class="new-btn" @click.stop="openCreateModal()">+ 新建</button>
+      <div class="side-tabs">
+        <button :class="{ active: sideTab === 'pages' }" @click.stop="sideTab = 'pages'">页面树</button>
+        <button :class="{ active: sideTab === 'models' }" @click.stop="sideTab = 'models'">表与关系</button>
       </div>
-      <div class="hdr-btns">
-        <button class="sub-btn" title="将多个页面合并为一个多Tab页面" @click.stop="openMergeModal">合并Tab</button>
-        <button class="sub-btn" title="给当前选中页面新增子页面" @click.stop="openCreateModal(activePageId)">+ 子页</button>
-      </div>
+      <template v-if="sideTab === 'pages'">
+        <div class="hdr-top">
+          <span>页面树 ({{ visiblePages.length }})</span>
+          <button class="new-btn" @click.stop="openCreateModal()">+ 新建</button>
+        </div>
+        <div class="hdr-btns">
+          <button class="sub-btn" title="将多个页面合并为一个多Tab页面" @click.stop="openMergeModal">合并Tab</button>
+          <button class="sub-btn" title="给当前选中页面新增子页面" @click.stop="openCreateModal(activePageId)">+ 子页</button>
+        </div>
+      </template>
     </div>
 
-    <div class="menu-list">
+    <div v-if="sideTab === 'pages'" class="menu-list">
       <div v-for="node in treeItems" :key="node.page.meta.pageId" :style="{ paddingLeft: `${node.depth * 14 + 8}px` }">
         <div
           class="menu-item"
@@ -29,6 +35,15 @@
         </div>
       </div>
     </div>
+
+    <SqlModelsSidebar
+      v-else-if="projectId"
+      :token="token || ''"
+      :project-id="projectId"
+      :role="role || 'user'"
+      class="models-fill"
+    />
+    <div v-else-if="sideTab === 'models'" class="models-hint">请先选择项目后再维护表与关系</div>
 
     <div v-if="ctxMenu.visible" class="ctx-menu" :style="{ left: `${ctxMenu.x}px`, top: `${ctxMenu.y}px` }" @click.stop>
       <div class="ctx-item" @click="copyPageIdFromCtx(ctxMenu.targetPageId)">📋 复制 pageId</div>
@@ -87,8 +102,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import type { PageKind, PdeSchema } from '../types/pde';
+import SqlModelsSidebar from './SqlModelsSidebar.vue';
 
-const props = defineProps<{ pages: PdeSchema[]; activePageId: string; highlightPageIds?: string[] }>();
+const props = defineProps<{ pages: PdeSchema[]; activePageId: string; highlightPageIds?: string[]; token?: string; projectId?: string; role?: string }>();
+const sideTab = ref<'pages' | 'models'>('pages');
 const emit = defineEmits<{
   (e: 'select', pageId: string): void;
   (e: 'remove', pageId: string): void;
@@ -183,6 +200,11 @@ const confirmCreate = () => {
 <style scoped>
 .page-sidebar { width: 230px; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; border-right: 1px solid #1e293b; position: relative; }
 .side-header { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #1e293b; }
+.side-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.side-tabs button { padding: 5px 4px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; border-radius: 4px; cursor: pointer; font-size: 11px; }
+.side-tabs button.active { background: #172554; color: #38bdf8; border-color: #38bdf8; }
+.models-fill { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.models-hint { flex: 1; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12px; text-align: center; padding: 12px; }
 .hdr-top { display: flex; justify-content: space-between; align-items: center; }
 .top-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .page-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

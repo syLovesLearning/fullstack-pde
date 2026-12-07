@@ -53,6 +53,7 @@
 | `frontend/src/components/PasscodeGate.vue` | PasscodeGate |
 | `frontend/src/components/PdeProjectManager.vue` | PdeProjectManager |
 | `frontend/src/components/ScreenCanvas.vue` | ScreenCanvas |
+| `frontend/src/components/SqlModelsSidebar.vue` | SqlModelsSidebar |
 | `frontend/src/components/VersionDiffBody.vue` | VersionDiffBody |
 | `frontend/src/components/VersionDiffModal.vue` | VersionDiffModal |
 | `frontend/src/data/blockTemplates.ts` | BlockTemplateItem, BLOCK_TEMPLATES, createBlockFromTemplate |
@@ -72,6 +73,7 @@
 | `frontend/src/utils/reusableFields.ts` | ReusableFieldPreset, listReusablePresets, saveReusablePreset, deleteReusablePreset |
 | `frontend/src/utils/schemaDiff.ts` | MetaDiffItem, FieldDiffItem, BlockDiffItem, WorkflowNodeDiffItem, SchemaDiffResult, computeSchemaDiff |
 | `frontend/src/utils/schemaVersionDiff.ts` | DiffPatchItem, LineDiffRow, SchemaDiffReport, computeLineDiff, diffPageSchemas, applySelectedPatches |
+| `frontend/src/utils/sqlDdlParser.ts` | SqlColumnDef, SqlTableDef, SqlRelationDef, parseMultiSqlDdl |
 | `frontend/src/views/PdeStudioView.vue` | PdeStudioView |
 | `frontend/src/views/SqlFieldImportView.vue` | SqlFieldImportView |
 | `frontend/src/views/VisionImportView.vue` | VisionImportView |
