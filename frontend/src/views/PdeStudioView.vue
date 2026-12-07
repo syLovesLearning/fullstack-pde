@@ -48,13 +48,6 @@
             </div>
           </div>
           <button v-if="hasHighlights" class="confirm-hl-btn" @click="clearHighlights()">✓ 确认 AI 改动</button>
-          <button
-            v-if="currentPage.meta.parentPageId && role !== 'readonly'"
-            title="从父页面表格增量同步字段（已有不变、不同新增、额外保留）"
-            @click="handleSyncFromParent()"
-          >
-            ⇅ 从父页同步字段
-          </button>
           <button v-if="role !== 'readonly'" :disabled="saving" @click="saveCurrentPage()">
             保存页面
           </button>
@@ -132,7 +125,7 @@
                 :all-blocks="currentPage.blocks"
               />
             </template>
-            <DomainModelPanel v-else-if="activeTab === 'domain'" :entity="primaryEntity" :pages="pages" :current-page="currentPage" :blocks="currentPage.blocks" :focused-field-key="focusedFieldKey" :focus-seq="focusSeq" />
+            <DomainModelPanel v-else-if="activeTab === 'domain'" :entity="primaryEntity" :pages="pages" :current-page="currentPage" :blocks="currentPage.blocks" :focused-field-key="focusedFieldKey" :focus-seq="focusSeq" :can-sync-parent="Boolean(currentPage.meta.parentPageId && role !== 'readonly')" @sync-from-parent="handleSyncFromParent" />
             <div v-else-if="activeTab === 'meta'" class="meta-stack">
               <PageMetaPanel :schema="currentPage" :pages="pages" />
               <div class="ver-box">
