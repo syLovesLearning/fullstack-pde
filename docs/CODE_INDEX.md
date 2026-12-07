@@ -39,6 +39,7 @@
 | `frontend/src/components/PageMenuSidebar.vue` | PageMenuSidebar |
 | `frontend/src/components/panels/BlockConfigPanel.vue` | BlockConfigPanel |
 | `frontend/src/components/panels/DomainModelPanel.vue` | DomainModelPanel |
+| `frontend/src/components/panels/FieldBatchToolbar.vue` | FieldBatchToolbar |
 | `frontend/src/components/panels/FieldUiPropsEditor.vue` | FieldUiPropsEditor |
 | `frontend/src/components/panels/PageMetaPanel.vue` | PageMetaPanel |
 | `frontend/src/components/panels/WorkflowConfigPanel.vue` | WorkflowConfigPanel |

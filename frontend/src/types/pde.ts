@@ -147,6 +147,7 @@ export interface EntityField {
   key: string;
   label: string;
   type: string;
+  group?: string;
   uiComponent?: UiComponentType;
   uiProps?: UiComponentProps;
   customNote?: string;
