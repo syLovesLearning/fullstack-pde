@@ -7,6 +7,8 @@
           <button :class="{ active: viewMode === 'card' }" @click="viewMode = 'card'">卡片详情</button>
           <button :class="{ active: viewMode === 'table' }" @click="viewMode = 'table'">平铺表格</button>
         </div>
+        <button v-if="canSyncParent" class="sync-parent-btn" title="从父页面表格增量同步字段（已有不变、不同新增、额外保留）" @click.stop="$emit('syncFromParent')">⇅ 从父页同步</button>
+        <button v-if="viewMode === 'table'" class="wide-btn" title="宽屏批量编辑字段" @click="showWideModal = true">⤢ 展开</button>
         <button class="reuse-btn" title="把当前页全部字段存为复用模板" @click="saveAllAsPreset">☆</button>
         <button class="add-btn" @click="addField">+ 新增</button>
       </div>
@@ -208,6 +210,16 @@
         </div>
       </div>
     </div>
+
+    <FieldWideTableModal
+      v-if="showWideModal && entity"
+      :fields="entity.fields"
+      :blocks="blocks || []"
+      @close="showWideModal = false"
+      @add-field="addField"
+      @remove-field="removeField"
+      @move-field="moveField"
+    />
   </div>
 </template>
 
@@ -218,6 +230,7 @@ import { deleteReusablePreset, listReusablePresets, saveReusablePreset, type Reu
 import { ELEMENT_COMPONENT_CATALOG, getComponentMeta } from '../../data/elementComponentCatalog';
 import FieldUiPropsEditor from './FieldUiPropsEditor.vue';
 import FieldBatchToolbar from './FieldBatchToolbar.vue';
+import FieldWideTableModal from './FieldWideTableModal.vue';
 
 const props = defineProps<{
   entity?: PdeSchema['domainModel']['entities'][0];
@@ -226,9 +239,13 @@ const props = defineProps<{
   blocks?: PdeBlock[];
   focusedFieldKey?: string;
   focusSeq?: number;
+  canSyncParent?: boolean;
 }>();
 
+defineEmits<{ syncFromParent: [] }>();
+
 const viewMode = ref<'card' | 'table'>('card');
+const showWideModal = ref(false);
 // 002b: 分区筛选（"" 为全部）与多选批量维护
 const activeGroupFilter = ref('');
 const selectedKeys = ref<string[]>([]);
@@ -453,6 +470,8 @@ const moveField = (idx: number, delta: -1 | 1) => {
 .mode-switch { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 5px; overflow: hidden; }
 .mode-switch button { border: none; background: #fff; padding: 2px 7px; font-size: 11px; cursor: pointer; color: #475569; }
 .mode-switch button.active { background: #2563eb; color: #fff; font-weight: 600; }
+.sync-parent-btn { border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8; border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
+.wide-btn { border: 1px solid #cbd5e1; background: #fff; color: #475569; border-radius: 4px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
 .add-btn { padding: 3px 8px; background: #2563eb; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; }
 .group-list { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
 .grp-box { border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; flex-shrink: 0; }

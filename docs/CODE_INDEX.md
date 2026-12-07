@@ -44,6 +44,7 @@
 | `frontend/src/components/panels/DomainModelPanel.vue` | DomainModelPanel |
 | `frontend/src/components/panels/FieldBatchToolbar.vue` | FieldBatchToolbar |
 | `frontend/src/components/panels/FieldUiPropsEditor.vue` | FieldUiPropsEditor |
+| `frontend/src/components/panels/FieldWideTableModal.vue` | FieldWideTableModal |
 | `frontend/src/components/panels/PageMetaPanel.vue` | PageMetaPanel |
 | `frontend/src/components/panels/WorkflowConfigPanel.vue` | WorkflowConfigPanel |
 | `frontend/src/components/PasscodeGate.vue` | PasscodeGate |
