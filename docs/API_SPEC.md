@@ -72,6 +72,12 @@
 | `GET` | `/api/v1/pde/projects/{project_id}/models` | 读取项目 SQL 表库与关系（`{tables: [], relations: []}`）；无记录返回空结构 |
 | `PUT` | `/api/v1/pde/projects/{project_id}/models` | 全量保存请求体 `{tables: [], relations: []}`，返回最新对象 |
 
+### 2.7 Code-to-Schema 反向同步（008a1）
+
+| Method | Path | 请求体 / 响应摘要 |
+| :--- | :--- | :--- |
+| `POST` | `/api/v1/pde/reverse-sync-from-local` | 请求体 `{target_dir}`；只读扫描本地工程（递归跳过 `node_modules`/`.venv`/`.git`/`dist`/`_pde_exports`，service 扫描额外跳过 `generated/`）：提取含 `meta.pageId` 的 `*.schema.json`、`*.logic.ts` 手写 Hook（导出的 `use*Logic` 与 `const onXxx`/`function onXxx`，排除通用钩子 `onFieldChange`）与 `*_service.py` 子类自定义方法（排除 `before_create`/`before_update`）；返回 `{target_root, hooks: [{name, source_file, kind, signature}], schemas: [{page_id, page_name, source_file, schema_json}], warnings: []}`；损坏文件记入 `warnings` 不中断；目录不存在 `400`，`readonly` 角色 `403`；扫描全程只读，绝不修改目标目录 |
+
 ## 3. 错误响应约定
 
 - 鉴权失败：`401`；`readonly` 角色执行写操作：`403`；资源不存在：`404`（`{detail: "..."}`）；请求体校验失败：`422`。
