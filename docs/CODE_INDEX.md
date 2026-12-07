@@ -83,6 +83,7 @@
 | `frontend/src/utils/htmlExporter.ts` | exportStandaloneHtml |
 | `frontend/src/utils/mockApiEngine.ts` | MockApiLog, generateSingleMockRow, generateMockDataset, extractPageEndpoints, simulateMockApiCall, simulateFieldInitApi |
 | `frontend/src/utils/pdeOpsApplier.ts` | PdeOp, PdeHighlights, validatePdeSchema, computeHighlights, diffPdeSchema, syncChildFieldsFromParent, applyPdeOps |
+| `frontend/src/utils/permissionExporter.ts` | generateFrontendPermissionRuntime, PdeFieldPermission, PdeButtonPermission, PdeCurrentUser, getCurrentUser, canReadField, canWriteField, canUseButton, buildButtonPermissionAttr, buildBackendPermissionHelperPy |
 | `frontend/src/utils/previewRuntime.ts` | evaluateComputeExpression, validateFieldValue, filterMockRows |
 | `frontend/src/utils/relationFormGenerator.ts` | buildSchemaFromTableRelations |
 | `frontend/src/utils/reusableFields.ts` | ReusableFieldPreset, listReusablePresets, saveReusablePreset, deleteReusablePreset |
