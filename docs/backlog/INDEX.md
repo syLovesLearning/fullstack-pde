@@ -9,7 +9,7 @@
 | `002a-block-field-sync.md` | Done | 002a-block-field-sync（同页区块字段增量/覆盖同步与按契约排序对齐） |
 | `002b-field-groups-and-batch-edit.md` | Done | 002b-field-groups-and-batch-edit（字段分区 group 过滤、多选批量改分区/状态/必填与批量绑定区块） |
 | `002c-project-dict-registry.md` | Done | 002c-project-dict-registry（PostgreSQL 项目级字典表 pde_project_dicts 与 CRUD REST 接口） |
-| `002d-parent-sync-and-wide-table.md` | Approved | 002d-parent-sync-and-wide-table（从父页同步迁入组件内 + 平铺表格宽屏展开弹窗） |
+| `002d-parent-sync-and-wide-table.md` | Done | 002d-parent-sync-and-wide-table（从父页同步迁入组件内 + 平铺表格宽屏展开弹窗） |
 | `003a-version-semantic-summary.md` | Approved | 003a-version-semantic-summary（版本快照自动递增版本号、快捷标签、语义摘要与清晰 Diff Tab） |
 | `004a-sql-model-schema-and-api.md` | Approved | 004a-sql-model-schema-and-api（PostgreSQL 项目多表结构与表关系持久化及 REST 接口） |
 | `004b-studio-left-sql-models-panel.md` | Approved | 004b-studio-left-sql-models-panel（左侧工作台「表与关系」面板：批量导入 DDL 与 1:N/N:1/1:1 维护） |
