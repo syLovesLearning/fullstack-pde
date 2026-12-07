@@ -13,4 +13,4 @@
 | `003a-version-semantic-summary.md` | Approved | 003a-version-semantic-summary（版本快照自动递增版本号、快捷标签、语义摘要与清晰 Diff Tab） |
 | `004a-sql-model-schema-and-api.md` | Done | 004a-sql-model-schema-and-api（PostgreSQL 项目多表结构与表关系持久化及 REST 接口） |
 | `004b-studio-left-sql-models-panel.md` | Done | 004b-studio-left-sql-models-panel（左侧工作台「表与关系」面板：批量导入 DDL 与 1:N/N:1/1:1 维护） |
-| `004c-generate-form-from-relations.md` | Approved | 004c-generate-form-from-relations（根据主表及 1:N / N:1 关系一键生成表单页） |
+| `004c-generate-form-from-relations.md` | Done | 004c-generate-form-from-relations（根据主表及 1:N / N:1 关系一键生成表单页） |
