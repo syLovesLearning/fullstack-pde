@@ -1,6 +1,7 @@
 import type { ActionButtonItem, EntityField, PdeBlock, PdeSchema } from '../types/pde';
 import type { ProjectDictItem } from '../api/pdeDictClient';
 import { generateBackendPageFiles, generateBackendProjectBundle } from './backendExporter';
+import type { ProjectSqlModels } from './backendRelationExporter';
 import { generateFrontendDictFile, renderDictSelectHtml, renderDictTableColHtml } from './dictExporter';
 
 export interface GeneratedFileMap {
@@ -1294,7 +1295,10 @@ import { generatedRoutes } from './router/generated.routes';
   };
 }
 
-export function generateProjectScaffoldBundle(pages: PdeSchema[], projectDicts?: ProjectDictItem[]): GeneratedFileMap {
+// 005c: 两参重载保留 005b2 契约形态；三参重载追加可选 sqlModels（缺省时输出与原版 100% 兼容）
+export function generateProjectScaffoldBundle(pages: PdeSchema[], projectDicts?: ProjectDictItem[]): GeneratedFileMap;
+export function generateProjectScaffoldBundle(pages: PdeSchema[], projectDicts?: ProjectDictItem[], sqlModels?: ProjectSqlModels): GeneratedFileMap;
+export function generateProjectScaffoldBundle(pages: PdeSchema[], projectDicts?: ProjectDictItem[], sqlModels?: ProjectSqlModels): GeneratedFileMap {
   const files: GeneratedFileMap = {
     ...generateStarterShellFiles(),
     ...generateCoreRuntimeFiles(projectDicts),
@@ -1306,7 +1310,7 @@ export function generateProjectScaffoldBundle(pages: PdeSchema[], projectDicts?:
   }
   files['src/router/generated.routes.ts'] = modBundle.routesCode;
 
-  const beFull = generateBackendProjectBundle(pages);
+  const beFull = generateBackendProjectBundle(pages, sqlModels);
   Object.assign(files, beFull.safeFiles, beFull.serviceStubs);
   files['pde_sync.config.json'] = DEFAULT_SYNC_CONFIG_JSON;
   files['sync_from_downloads.py'] = SYNC_FROM_DOWNLOADS_PY;
@@ -1319,14 +1323,16 @@ const DEFAULT_SYNC_CONFIG_JSON = '{\n  "downloads_dir": "~/Downloads",\n  "zip_p
 
 const SAFE_SYNC_PY_TEMPLATE = '#!/usr/bin/env python3\n"""\nPDE 安全增量同步脚本（绝不覆盖本地手写逻辑）：\n1. 仅覆盖写入 src/views/*/*.generated.vue、*.schema.json、src/router/generated.routes.ts\n2. 对 _logic_stubs/*/*.logic.ts：仅当目标目录中尚不存在该 .logic.ts 时才初始化创建；已存在则严格跳过！\n3. 绝不触碰 package.json / App.vue / main.ts / httpAdapter.ts\n"""\nimport os\nimport shutil\nimport sys\n\nDEFAULT_TARGET = "/Users/shenyang/Desktop/Ai study/biz-workbench/frontend"\n\ndef main():\n    raw_target = sys.argv[1] if len(sys.argv) >= 2 else DEFAULT_TARGET\n    target_root = os.path.abspath(raw_target)\n    base_dir = os.path.dirname(os.path.abspath(__file__))\n\n    updated, created_stubs, skipped_stubs = 0, 0, 0\n\n    src_root = os.path.join(base_dir, "src")\n    if os.path.isdir(src_root):\n        for root, _, files in os.walk(src_root):\n            for fname in files:\n                src_file = os.path.join(root, fname)\n                rel_path = os.path.relpath(src_file, src_root)\n                dst_file = os.path.join(target_root, "src", rel_path)\n                os.makedirs(os.path.dirname(dst_file), exist_ok=True)\n                shutil.copy2(src_file, dst_file)\n                print(f"[SYNC 覆盖生成文件] src/{rel_path}")\n                updated += 1\n\n    stubs_root = os.path.join(base_dir, "_logic_stubs")\n    if os.path.isdir(stubs_root):\n        for root, _, files in os.walk(stubs_root):\n            for fname in files:\n                src_file = os.path.join(root, fname)\n                rel_path = os.path.relpath(src_file, stubs_root)\n                dst_file = os.path.join(target_root, "src", "views", rel_path)\n                os.makedirs(os.path.dirname(dst_file), exist_ok=True)\n                if os.path.exists(dst_file):\n                    print(f"[SKIP 保护手写逻辑] src/views/{rel_path}")\n                    skipped_stubs += 1\n                    continue\n                shutil.copy2(src_file, dst_file)\n                print(f"[INIT 初始化钩子]   src/views/{rel_path}")\n                created_stubs += 1\n\n    print(f"\\n安全同步完成：更新 {updated} 个生成文件，初始化 {created_stubs} 个新钩子，保护跳过 {skipped_stubs} 个本地 *.logic.ts。")\n\nif __name__ == "__main__":\n    main()\n';
 
-export function generateSafeIncrementalBundle(pages: PdeSchema[], projectDicts?: ProjectDictItem[]): {
+export function generateSafeIncrementalBundle(pages: PdeSchema[], projectDicts?: ProjectDictItem[]): { safeFiles: GeneratedFileMap; logicStubs: GeneratedFileMap; allZipFiles: GeneratedFileMap };
+export function generateSafeIncrementalBundle(pages: PdeSchema[], projectDicts?: ProjectDictItem[], sqlModels?: ProjectSqlModels): { safeFiles: GeneratedFileMap; logicStubs: GeneratedFileMap; allZipFiles: GeneratedFileMap };
+export function generateSafeIncrementalBundle(pages: PdeSchema[], projectDicts?: ProjectDictItem[], sqlModels?: ProjectSqlModels): {
   safeFiles: GeneratedFileMap;
   logicStubs: GeneratedFileMap;
   allZipFiles: GeneratedFileMap;
 } {
   const modBundle = generateModuleFolderBundles(pages);
   const safeFiles: GeneratedFileMap = { ...modBundle.safeFiles };
-  const beBundle = generateBackendProjectBundle(pages);
+  const beBundle = generateBackendProjectBundle(pages, sqlModels);
   Object.assign(safeFiles, beBundle.safeFiles);
   safeFiles['src/pde-runtime/projectDicts.ts'] = generateFrontendDictFile(projectDicts);
   const allStubs: GeneratedFileMap = {

@@ -77,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import type { PdeSchema } from '../types/pde';
 import type { ProjectDictItem } from '../api/pdeDictClient';
 import {
@@ -89,20 +89,45 @@ import {
   generateSafeIncrementalBundle,
 } from '../utils/frontendExporter';
 import { generateBackendPageFiles } from '../utils/backendExporter';
+import { apiRequest } from '../api/client';
+import type { ProjectSqlModels } from '../utils/backendRelationExporter';
 
 const props = defineProps<{
   token: string;
   currentPage: PdeSchema;
   allPages: PdeSchema[];
   projectDicts?: ProjectDictItem[];
+  projectId?: string;
 }>();
 
 defineEmits<{ (e: 'close'): void }>();
 
+// 005c: 项目级 SQL 多表关系模型（优先显式 projectId，回退当前页 meta.projectId；拉取失败静默回退空模型）
+const sqlModels = ref<ProjectSqlModels | undefined>(undefined);
+
+onMounted(async () => {
+  const pid = props.projectId || props.currentPage.meta.projectId;
+  if (!pid) return;
+  try {
+    const data = await apiRequest<{ tables?: ProjectSqlModels['tables']; relations?: ProjectSqlModels['relations'] }>(
+      `/api/v1/pde/projects/${pid}/models`,
+      { token: props.token }
+    );
+    sqlModels.value = { tables: data.tables || [], relations: data.relations || [] };
+  } catch {
+    sqlModels.value = undefined;
+  }
+});
+
 const triplet = computed(() => buildPageNodeBundle(props.currentPage, props.allPages));
 const modBundle = computed(() => generateModuleFolderBundles(props.allPages));
-const projectBundle = computed(() => generateProjectScaffoldBundle(props.allPages, props.projectDicts));
-const bePage = computed(() => generateBackendPageFiles(props.currentPage, props.allPages));
+const projectBundle = computed(() =>
+  // 005c: sqlModels 就绪时透传三参；缺省时保持 005b2 两参调用形态（两者输出一致）
+  sqlModels.value
+    ? generateProjectScaffoldBundle(props.allPages, props.projectDicts, sqlModels.value)
+    : generateProjectScaffoldBundle(props.allPages, props.projectDicts)
+);
+const bePage = computed(() => generateBackendPageFiles(props.currentPage, props.allPages, sqlModels.value));
 const allFiles = computed(() => ({
   ...projectBundle.value,
   ...Object.fromEntries(modBundle.value.nodes.flatMap((n) => Object.entries(n.files))),
@@ -120,7 +145,9 @@ const syncDirectlyToLocal = async () => {
   syncing.value = true;
   syncReport.value = '';
   try {
-    const inc = generateSafeIncrementalBundle(props.allPages, props.projectDicts);
+    const inc = sqlModels.value
+      ? generateSafeIncrementalBundle(props.allPages, props.projectDicts, sqlModels.value)
+      : generateSafeIncrementalBundle(props.allPages, props.projectDicts);
     const res = await fetch('/api/v1/pde/sync-to-local', {
       method: 'POST',
       headers: {
@@ -193,7 +220,7 @@ const downloadZip = async (mode: 'safe_incremental' | 'page' | 'project' | 'runt
     mode === 'runtime_only'
       ? generateCoreRuntimeFiles(props.projectDicts)
       : mode === 'safe_incremental'
-        ? generateSafeIncrementalBundle(props.allPages).allZipFiles
+        ? generateSafeIncrementalBundle(props.allPages, props.projectDicts, sqlModels.value).allZipFiles
         : mode === 'page'
           ? triplet.value.files
           : projectBundle.value;
