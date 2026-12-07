@@ -1,5 +1,5 @@
 <template>
-  <div class="pde-studio">
+  <div class="pde-studio" @click="showBlockPicker = false">
     <DemoPreviewModal v-if="showDemoModal" :current-page="currentPage" :all-pages="pages" @close="showDemoModal = false" @sync-mock-data="handleSyncMockData" />
     <CodegenPreviewModal v-if="showCodegenModal" :token="token" :current-page="currentPage" :all-pages="pages" @close="showCodegenModal = false" />
     <VersionDiffModal v-if="showVersionModal" :current-page="currentPage" :all-pages="pages" :versions="versions" :role="role" @close="showVersionModal = false" @create-snapshot="handleCreateSnapshot" @rollback="handleRollback" @apply-patched-schema="handleApplyPatchedSchema" />
@@ -33,8 +33,8 @@
           <span v-if="statusNotice" class="notice-txt">{{ statusNotice }}</span>
         </div>
         <div class="actions">
-          <div v-if="currentPage.meta.pageKind !== 'flow'" class="dropdown-wrap">
-            <button @click="showBlockPicker = !showBlockPicker">+ 新增区块 ▾</button>
+          <div v-if="currentPage.meta.pageKind !== 'flow'" class="dropdown-wrap" @click.stop>
+            <button @click.stop="showBlockPicker = !showBlockPicker">+ 新增区块 ▾</button>
             <div v-if="showBlockPicker" class="picker-menu">
               <div
                 v-for="tpl in BLOCK_TEMPLATES"

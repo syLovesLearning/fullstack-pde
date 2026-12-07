@@ -78,7 +78,11 @@
                   </td>
                   <td><input v-model="f.customNote" :disabled="!grp.isCurrent" class="tbl-inp" placeholder="备注/自定义" /></td>
                   <td>
-                    <button v-if="grp.isCurrent" class="del-btn" @click="removeField(f.key)">✕</button>
+                    <template v-if="grp.isCurrent">
+                      <button class="mv-btn" :disabled="idx === 0" title="上移字段" @click="moveField(idx, -1)">↑</button>
+                      <button class="mv-btn" :disabled="idx === grp.fields.length - 1" title="下移字段" @click="moveField(idx, 1)">↓</button>
+                      <button class="del-btn" @click="removeField(f.key)">✕</button>
+                    </template>
                     <button v-else class="copy-field-btn" @click="copyToCurrent(f)">+</button>
                   </td>
                 </tr>
@@ -101,6 +105,8 @@
                 <input v-model="f.label" placeholder="中文名" :disabled="!grp.isCurrent" />
                 <input v-model="f.key" placeholder="英文字段名" :disabled="!grp.isCurrent" />
                 <div v-if="grp.isCurrent" class="f-ops">
+                  <button class="mv-btn" :disabled="idx === 0" title="上移字段" @click="moveField(idx, -1)">↑</button>
+                  <button class="mv-btn" :disabled="idx === grp.fields.length - 1" title="下移字段" @click="moveField(idx, 1)">↓</button>
                   <button class="save-one-btn" title="保存该字段到复用库" @click="saveSingleAsPreset(f)">☆</button>
                   <button class="del-btn" @click="removeField(f.key)">✕</button>
                 </div>
@@ -313,10 +319,16 @@ const applyReusablePreset = (rp: ReusableFieldPreset) => {
   }
 };
 const removePreset = (id: string) => { reusableList.value = deleteReusablePreset(id); };
-const addField = () => props.entity?.fields.push({
+const addField = () => props.entity?.fields.unshift({
   key: `field_${Date.now().toString().slice(-3)}`, label: '新字段', type: 'string', required: false,
   interaction: '待补充交互', sourceType: 'pending_confirm', statusState: 'pending_confirm', statusNote: '等待确认',
 });
+const moveField = (idx: number, delta: -1 | 1) => {
+  const next = idx + delta;
+  if (!props.entity || next < 0 || next >= props.entity.fields.length) return;
+  const arr = props.entity.fields;
+  [arr[idx], arr[next]] = [arr[next], arr[idx]];
+};
 </script>
 
 <style scoped>
@@ -357,6 +369,8 @@ const addField = () => props.entity?.fields.push({
 .custom-note-inp { border-color: #f59e0b !important; background: #fffbeb !important; color: #92400e; }
 input, select { width: 100%; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 11px; background: #fff; }
 .del-btn { border: none; background: transparent; color: #ef4444; cursor: pointer; padding: 0 4px; }
+.mv-btn { border: 1px solid #cbd5e1; background: #fff; color: #2563eb; border-radius: 4px; cursor: pointer; padding: 0 5px; font-size: 11px; }
+.mv-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .copy-field-btn { border: 1px solid #cbd5e1; background: #fff; color: #2563eb; border-radius: 4px; padding: 2px 6px; font-size: 10px; cursor: pointer; }
 .chk { display: flex; align-items: center; gap: 4px; font-size: 11px; }
 .chk input { width: auto; }
