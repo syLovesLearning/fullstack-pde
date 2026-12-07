@@ -11,7 +11,7 @@ max_files: 5
 
 # 006c1：Excel 后端导出/导入接入项目字典转译与合法性校验
 
-- **状态**：Draft  
+- **状态**：Approved  
 - **分支**：`feat/006c1-excel-dict-validation-backend`  
 - **优先级**：P1
 
