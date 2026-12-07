@@ -11,6 +11,7 @@
 | `backend/src/api/pde.py` | list_projects, create_project, update_project, delete_project, list_pages, create_page, save_page, delete_page, list_page_versions, create_page_version, rollback_page_version, ai_modify_page, create_page_from_image, stream_page_from_image, export_frontend_zip, sync_to_local_workspace | src.api.deps, src.schemas.auth, src.schemas.pde, src.services.pde_ai_service, src.services.pde_service | PDE 项目、页面契约、历史版本快照与 AI Patch REST 接口。 |
 | `backend/src/api/pde_dict.py` | get_pde_dict_repo, list_dicts, upsert_dict, delete_dict | src.api.deps, src.repositories.pde_dict_repo, src.schemas.auth, src.schemas.pde_dict | 项目级字典 REST 接口：GET 列表 / PUT 创建更新 / DELETE 删除（按项目隔离）。 |
 | `backend/src/api/pde_model.py` | get_pde_model_repo, get_models, upsert_models | src.api.deps, src.repositories.pde_model_repo, src.schemas.auth, src.schemas.pde_model | PDE 项目 SQL 表结构与关系 REST 接口：GET 读回 / PUT 全量保存。 |
+| `backend/src/api/pde_planner.py` | ai_plan_module | src.api.deps, src.schemas.auth, src.schemas.pde_planner, src.services.pde_planner_service | 项目级 Multi-Step AI 规划器 REST 接口（009a1）：SSE 流式推送规划步骤与草案。 |
 | `backend/src/api/pde_reverse_sync.py` | reverse_sync_from_local | src.api.deps, src.schemas.auth, src.schemas.pde_reverse_sync, src.services.pde_reverse_sync_service | Code-to-Schema 反向同步 REST 接口（008a1）：只读扫描本地工程，绝不修改目标目录。 |
 | `backend/src/config.py` | Settings | - | 全局配置：优先向上查找 .env；找不到时回落到 backend/.env，保证启动目录无关。 |
 | `backend/src/infra/http_client.py` | create_http_client, close_http_client | - | 全局异步 HTTPX 客户端生命周期管理（供 LLM / 视觉模型长耗时调用复用连接池）。 |
@@ -25,8 +26,10 @@
 | `backend/src/schemas/pde.py` | PdeProjectCreate, PdeProjectUpdate, PdePageUpsert, PdeVersionCreate, PdeAiModifyRequest, PdeAiModifyResponse, PdeFromImageRequest, PdeFromImageResponse | - | PDE 项目、页面契约、历史版本快照与 AI Ops 请求模型。 |
 | `backend/src/schemas/pde_dict.py` | DictOptionItem, ProjectDictUpsert | - | 项目级字典表请求模型（一处维护、全项目联动）。 |
 | `backend/src/schemas/pde_model.py` | SqlColumnDef, SqlTableDef, SqlRelationDef, ProjectSqlModelsUpsert | - | PDE 项目 SQL 表结构与关系请求模型（多表建模 + 1:N / N:1 / 1:1 关联）。 |
+| `backend/src/schemas/pde_planner.py` | AiModulePlanRequest, AiModulePlanBundle | - | 项目级 Multi-Step AI 规划器请求与草案模型（009a1）。 |
 | `backend/src/schemas/pde_reverse_sync.py` | ReverseSyncRequest, HookItem, ScannedSchemaItem, ReverseSyncResponse | - | Code-to-Schema 反向同步请求模型（008a1）：只读扫描本地工程的 Schema 与手写 Hook 清单。 |
 | `backend/src/services/pde_ai_service.py` | prune_schema_for_llm, PdeAiService | src.config, src.schemas.pde | PDE AI 修改服务：按页面类型裁剪 JSON、注入声明式 Ops 规范、调用 LLM 生成 ops[]（无 Key 时规则兜底）。 |
+| `backend/src/services/pde_planner_service.py` | PdePlannerService | src.config, src.schemas.pde_planner | 项目级 Multi-Step AI 规划器服务（009a1）：SSE 分步推送 + 无 Key 离线确定性兜底。 |
 | `backend/src/services/pde_reverse_sync_service.py` | scan_local_workspace | src.schemas.pde_reverse_sync | Code-to-Schema 反向同步扫描服务（008a1）：只读解析本地工程的 Schema 与手写 Hook。 |
 | `backend/src/services/pde_seed.py` | build_default_pages | - | PDE 默认演示种子数据：与前端 PDE v1.5 四类画布模板保持一致。 |
 | `backend/src/services/pde_service.py` | PdeService | src.repositories.pde_repo, src.schemas.pde, src.services.pde_seed | PDE 业务编排服务：默认演示项目自动初始化、页面持久化与版本快照回滚。 |

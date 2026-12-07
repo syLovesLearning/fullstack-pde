@@ -78,6 +78,12 @@
 | :--- | :--- | :--- |
 | `POST` | `/api/v1/pde/reverse-sync-from-local` | 请求体 `{target_dir}`；只读扫描本地工程（递归跳过 `node_modules`/`.venv`/`.git`/`dist`/`_pde_exports`，service 扫描额外跳过 `generated/`）：提取含 `meta.pageId` 的 `*.schema.json`、`*.logic.ts` 手写 Hook（导出的 `use*Logic` 与 `const onXxx`/`function onXxx`，排除通用钩子 `onFieldChange`）与 `*_service.py` 子类自定义方法（排除 `before_create`/`before_update`）；返回 `{target_root, hooks: [{name, source_file, kind, signature}], schemas: [{page_id, page_name, source_file, schema_json}], warnings: []}`；损坏文件记入 `warnings` 不中断；目录不存在 `400`，`readonly` 角色 `403`；扫描全程只读，绝不修改目标目录 |
 
+### 2.8 项目级 Multi-Step AI 规划器（009a1）
+
+| Method | Path | 请求体 / 响应摘要 |
+| :--- | :--- | :--- |
+| `POST` | `/api/v1/pde/projects/{project_id}/ai-plan-module` | 一句话生成完整业务模块规划草案（SSE 流式，`text/event-stream`）：请求体 `{prompt(2~2000 字), module_slug?}`；依次推送 `event: step`（`1/4 规划表结构与关系`、`2/4 规划项目字典`、`3/4 规划父子页面与审批流`、`4/4 规划草案组装完成`）与 `event: result`（完整 `AiModulePlanBundle`：`{module_name, summary, source: "llm"/"fallback", tables[], relations[], dicts[], pages[]}`）；无有效 `LLM_API_KEY` 时走离线确定性兜底（1 主表 + 1 张 1:N 明细子表 + 1 条 `1:N` 关系 + 1 套审批状态字典 + admin/form/flow 三页面，admin 页已设 `boundWorkflowPageId`），LLM 输出解析失败自动降级兜底；`readonly` 角色 `403`；规划阶段不写库，由前端确认弹窗勾选后按需落库 |
+
 ## 3. 错误响应约定
 
 - 鉴权失败：`401`；`readonly` 角色执行写操作：`403`；资源不存在：`404`（`{detail: "..."}`）；请求体校验失败：`422`。
