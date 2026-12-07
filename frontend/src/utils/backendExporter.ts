@@ -2,6 +2,8 @@ import type { ActionButtonItem, EntityField, PdeSchema } from '../types/pde';
 import type { GeneratedFileMap } from './frontendExporter';
 import { buildRelationDdlSql, buildRelationRepoMethods, buildRelationSchemaFields } from './backendRelationExporter';
 import type { ProjectSqlModels } from './backendRelationExporter';
+import type { ProjectDictItem } from '../api/pdeDictClient';
+import { buildExcelDictCoerceSnippet, buildExcelDictMapsPython } from './excelDictHelper';
 
 export function toEntitySlug(page: PdeSchema): string {
   const rawTable = page.domainModel?.entities?.[0]?.tableName || page.meta.pageId || 'entity';
@@ -115,7 +117,7 @@ function buildSeedSampleValue(f: EntityField, idx: number): any {
   return `${f.label || f.key}_基础数据${idx}`;
 }
 
-export function generateBackendPageFiles(page: PdeSchema, relatedPages?: PdeSchema[], sqlModels?: ProjectSqlModels): {
+export function generateBackendPageFiles(page: PdeSchema, relatedPages?: PdeSchema[], sqlModels?: ProjectSqlModels, projectDicts?: ProjectDictItem[]): {
   slug: string;
   className: string;
   apiPrefix: string;
@@ -346,9 +348,13 @@ ${relRepoMethods ? '\n' + relRepoMethods + '\n' : ''}`;
                 ? 'date'
                 : 'string';
       const sampleVal = JSON.stringify(buildSeedSampleValue(field, 1));
-      return `    {"key": "${col}", "label": ${JSON.stringify(field.label || col)}, "type": "${fType}", "required": ${field.required ? 'True' : 'False'}, "sample": ${sampleVal}},`;
+      return `    {"key": "${col}", "label": ${JSON.stringify(field.label || col)}, "type": "${fType}", "required": ${field.required ? 'True' : 'False'}, "sample": ${sampleVal}, "dict_code": ${JSON.stringify(field.dictCode || '')}},`;
     })
     .join('\n');
+
+  // 006c1: 项目字典转译接入 —— 未绑定字典时映射常量为空 dict，生成的 {slug}_excel.py 与原版行为 100% 兼容
+  const dictMapsPy = buildExcelDictMapsPython(uniqueCols.map((x) => x.field), projectDicts);
+  const dictCoercePy = buildExcelDictCoerceSnippet();
 
   const excelPy = `# AUTO-GENERATED EXCEL IMPORT/EXPORT ENGINE BY PDE. DO NOT EDIT MANUALLY.
 import csv
@@ -364,12 +370,27 @@ FIELD_SPECS: list[dict[str, Any]] = [
 ${fieldMetaLines}
 ]
 
+# 006c1: 项目字典 value<->label 双向映射（未绑定字典时为空 dict，行为与原版完全一致）
+${dictMapsPy}
+
+
+${dictCoercePy}
+def _dict_hint(spec: dict[str, Any]) -> str:
+    opts = DICT_VALUE_TO_LABEL.get(str(spec.get("dict_code") or "").strip(), {})
+    return f" | 可选:{'、'.join(opts.values())}" if opts else ""
+
 
 def _coerce_cell_value(raw: Any, spec: dict[str, Any]) -> tuple[Any, str | None]:
     if raw is None or (isinstance(raw, str) and raw.strip() == ""):
         if spec["required"]:
             return None, f"必填字段「{spec['label']}」不能为空"
         return None, None
+    # 006c1: 项目字典转译（中文 label / 原 value 均可，统一映射为 value；非法返回精确错误提示）
+    if spec.get("dict_code"):
+        coerced, dict_err = _coerce_dict_value(raw, spec)
+        if dict_err:
+            return None, dict_err
+        raw = coerced
     ftype = spec["type"]
     if ftype == "number":
         try:
@@ -418,7 +439,7 @@ def build_excel_bytes(rows: list[dict[str, Any]], is_template: bool = False) -> 
 
     headers = ["主键ID (id｜留空自动生成，填写则按ID更新)"] + [f"{f['label']} ({f['key']})" for f in FIELD_SPECS]
     hints = ["系统主键：新增留空 / 更新填原ID"] + [
-        f"{'必填' if f['required'] else '选填'} | 类型:{f['type']}" for f in FIELD_SPECS
+        f"{'必填' if f['required'] else '选填'} | 类型:{f['type']}{_dict_hint(f)}" for f in FIELD_SPECS
     ]
     ws.append(headers)
     ws.append(hints)
@@ -444,6 +465,7 @@ def build_excel_bytes(rows: list[dict[str, Any]], is_template: bool = False) -> 
             vals = [r.get("id", "")]
             for f in FIELD_SPECS:
                 v = r.get(f["key"])
+                v = _format_dict_export(v, f)
                 if isinstance(v, (list, dict)):
                     v = json.dumps(v, ensure_ascii=False)
                 elif isinstance(v, (datetime, date)):
@@ -838,7 +860,16 @@ class ${cls}Service(Base${cls}Service):
   };
 }
 
+// 005c: 两参重载保留既有契约形态；006c1: 三参重载/实现追加可选末尾参数 projectDicts（缺省时输出与原版 100% 兼容）
 export function generateBackendProjectBundle(pages: PdeSchema[], sqlModels?: ProjectSqlModels): {
+  safeFiles: GeneratedFileMap;
+  serviceStubs: GeneratedFileMap;
+};
+export function generateBackendProjectBundle(pages: PdeSchema[], sqlModels?: ProjectSqlModels, projectDicts?: ProjectDictItem[]): {
+  safeFiles: GeneratedFileMap;
+  serviceStubs: GeneratedFileMap;
+};
+export function generateBackendProjectBundle(pages: PdeSchema[], sqlModels?: ProjectSqlModels, projectDicts?: ProjectDictItem[]): {
   safeFiles: GeneratedFileMap;
   serviceStubs: GeneratedFileMap;
 } {
@@ -857,7 +888,7 @@ export function generateBackendProjectBundle(pages: PdeSchema[], sqlModels?: Pro
 
   for (const [, groupPages] of grouped.entries()) {
     const primary = groupPages.find((p) => !p.meta.parentPageId) || groupPages[0];
-    const res = generateBackendPageFiles(primary, groupPages, sqlModels);
+    const res = generateBackendPageFiles(primary, groupPages, sqlModels, projectDicts);
     Object.assign(safeFiles, res.safeFiles);
     Object.assign(serviceStubs, res.serviceStubs);
     imports.push(`from src.api.generated.${res.slug}_controller import router as ${res.slug}_router`);

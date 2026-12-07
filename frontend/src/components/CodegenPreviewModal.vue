@@ -127,7 +127,12 @@ const projectBundle = computed(() =>
     ? generateProjectScaffoldBundle(props.allPages, props.projectDicts, sqlModels.value)
     : generateProjectScaffoldBundle(props.allPages, props.projectDicts)
 );
-const bePage = computed(() => generateBackendPageFiles(props.currentPage, props.allPages, sqlModels.value));
+const bePage = computed(() =>
+  // 006c1: projectDicts 就绪时透传项目字典；缺省时保持 005c 契约调用形态（两者输出一致）
+  props.projectDicts
+    ? generateBackendPageFiles(props.currentPage, props.allPages, sqlModels.value, props.projectDicts)
+    : generateBackendPageFiles(props.currentPage, props.allPages, sqlModels.value)
+);
 const allFiles = computed(() => ({
   ...projectBundle.value,
   ...Object.fromEntries(modBundle.value.nodes.flatMap((n) => Object.entries(n.files))),

@@ -68,9 +68,10 @@
 | `frontend/src/types/pde.ts` | EditableSubTableProps, FieldOptionItem, UiComponentProps, GridRect, FieldEventRule, ButtonActionConfig, ActionButtonItem, ApiSourceSpec, ComputeSpec, EntityField, PdeBlock, WorkflowNode, WorkflowEdge, PdeSchema, PdeProjectItem, PdePageRecord, PdeVersionItem |
 | `frontend/src/utils/actionRunner.ts` | PageRuntimeContext, runFieldEvents, runButtonAction, runComputedFields, isFieldReadonly, runOnLoadApiFields |
 | `frontend/src/utils/aiMockModifier.ts` | applySimulatedAiInstruction |
-| `frontend/src/utils/backendExporter.ts` | toEntitySlug, toTableName, toClassName, generateBackendPageFiles, generateBackendProjectBundle |
+| `frontend/src/utils/backendExporter.ts` | toEntitySlug, toTableName, toClassName, generateBackendPageFiles, generateBackendProjectBundle, generateBackendProjectBundle, generateBackendProjectBundle |
 | `frontend/src/utils/backendRelationExporter.ts` | ProjectSqlModels, collectTableRelations, buildRelationDdlSql, buildRelationSchemaFields, buildRelationRepoMethods |
 | `frontend/src/utils/dictExporter.ts` | generateFrontendDictFile, PROJECT_DICTS, getDictOptions, getDictLabel, getDictTagType, renderDictSelectHtml, renderDictTableColHtml |
+| `frontend/src/utils/excelDictHelper.ts` | buildExcelDictMapsPython, buildExcelDictCoerceSnippet |
 | `frontend/src/utils/frontendExporter.ts` | GeneratedFileMap, generateCoreRuntimeFiles, HttpRequestOptions, pdeHttpRequest, PdePageProps, PdePageContext, usePdePage, installPdeErrorLocator, PageNodeBundle, generatePageTriplet, buildPageNodeBundle, use, generateModuleFolderBundles, generatedRoutes, generateStarterShellFiles, generateProjectScaffoldBundle, generateProjectScaffoldBundle, generateProjectScaffoldBundle, generateSafeIncrementalBundle, generateSafeIncrementalBundle, generateSafeIncrementalBundle |
 | `frontend/src/utils/htmlExporter.ts` | exportStandaloneHtml |
 | `frontend/src/utils/mockApiEngine.ts` | MockApiLog, generateSingleMockRow, generateMockDataset, extractPageEndpoints, simulateMockApiCall, simulateFieldInitApi |
