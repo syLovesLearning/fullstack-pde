@@ -12,7 +12,7 @@ max_files: 6
 
 # 009c2：存量超大文件拆解（二）— DemoPreviewModal.vue 抽离为 3 个子组件
 
-- **状态**：Draft  
+- **状态**：Approved  
 - **分支**：`feat/009c2-refactor-demo-modal-split`  
 - **优先级**：P2
 
