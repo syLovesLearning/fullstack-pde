@@ -42,6 +42,7 @@
       :project-id="projectId"
       :role="role || 'user'"
       class="models-fill"
+      @generated-page="$emit('generated-page', $event)"
     />
     <div v-else-if="sideTab === 'models'" class="models-hint">请先选择项目后再维护表与关系</div>
 
@@ -112,6 +113,7 @@ const emit = defineEmits<{
   (e: 'create', payload: { name: string; kind: PageKind; parentPageId?: string }): void;
   (e: 'duplicate', pageId: string): void;
   (e: 'merge-tabs', payload: { name: string; pageIds: string[] }): void;
+  (e: 'generated-page', schema: PdeSchema): void;
 }>();
 
 const showModal = ref(false);
