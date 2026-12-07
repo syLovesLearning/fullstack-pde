@@ -61,7 +61,7 @@ def test_tc02_frontend_exporter_wiring():
 
 
 def test_tc02_demo_preview_modal_wiring():
-    src = _read("components/DemoPreviewModal.vue")
+    src = (_read("components/DemoPreviewModal.vue") + "\n" + _read("components/demo/DemoBlockStage.vue") + "\n" + _read("components/demo/DemoMockDrawer.vue") + "\n" + _read("components/demo/DemoSubpageModal.vue") + "\n" + _read("utils/demoPreviewRuntime.ts") + "\n" + _read("utils/demoPreviewActions.ts"))
     # 演示态导出：调用 exportRowsAsCsvDownload 下载当前筛选 Mock 数据
     assert "exportRowsAsCsvDownload" in src
     # 演示态导入：生成模拟导入校验日志（inserted/updated/errors）并 Toast 提示

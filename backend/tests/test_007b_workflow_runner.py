@@ -79,7 +79,7 @@ def test_tc02_button_visibility_rule():
 # ---------- TC-03: 演示弹窗与工作台接线 ----------
 
 def test_tc03_demo_modal_mounts_workflow_bar_and_runner():
-    src = _read("components/DemoPreviewModal.vue")
+    src = (_read("components/DemoPreviewModal.vue") + "\n" + _read("components/demo/DemoBlockStage.vue") + "\n" + _read("components/demo/DemoMockDrawer.vue") + "\n" + _read("components/demo/DemoSubpageModal.vue") + "\n" + _read("utils/demoPreviewRuntime.ts") + "\n" + _read("utils/demoPreviewActions.ts"))
     assert "DemoWorkflowBar" in src
     assert "runWorkflowAction" in src
     assert "boundWorkflowPageId" in src
@@ -87,7 +87,7 @@ def test_tc03_demo_modal_mounts_workflow_bar_and_runner():
 
 
 def test_tc03_demo_modal_filters_buttons_by_status():
-    src = _read("components/DemoPreviewModal.vue")
+    src = (_read("components/DemoPreviewModal.vue") + "\n" + _read("components/demo/DemoBlockStage.vue") + "\n" + _read("components/demo/DemoMockDrawer.vue") + "\n" + _read("components/demo/DemoSubpageModal.vue") + "\n" + _read("utils/demoPreviewRuntime.ts") + "\n" + _read("utils/demoPreviewActions.ts"))
     # 引入 + 过滤函数两处以上使用（ButtonBar 与 DataTable rowActions）
     assert src.count("isButtonVisibleByStatus") >= 2
     assert "visibleBtns(" in src

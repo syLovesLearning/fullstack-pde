@@ -71,17 +71,16 @@ def test_tc03_admin_canvas_mounts_component():
 
 
 def test_tc03_demo_preview_binds_subtable_state():
-    src = _read("components/DemoPreviewModal.vue")
+    src = (_read("components/DemoPreviewModal.vue") + "\n" + _read("components/demo/DemoBlockStage.vue") + "\n" + _read("components/demo/DemoMockDrawer.vue") + "\n" + _read("components/demo/DemoSubpageModal.vue") + "\n" + _read("utils/demoPreviewRuntime.ts") + "\n" + _read("utils/demoPreviewActions.ts"))
     assert "EditableSubTable" in src
-    assert ':readonly="activePageMode === \'view\'"' in src
+    assert ':readonly="pageMode === \'view\'"' in src
     # formState[subFieldKey || 'items'] 双向绑定且初始化为数组
     assert "subFieldKey || 'items'" in src
     assert "Array.isArray" in src
 
 
 def test_tc03_demo_submit_carries_subtable_arrays():
-    src = _read("components/DemoPreviewModal.vue")
+    src = (_read("components/DemoPreviewModal.vue") + "\n" + _read("components/demo/DemoBlockStage.vue") + "\n" + _read("components/demo/DemoMockDrawer.vue") + "\n" + _read("components/demo/DemoSubpageModal.vue") + "\n" + _read("utils/demoPreviewRuntime.ts") + "\n" + _read("utils/demoPreviewActions.ts"))
     # submitFormMock / submitModalForm 组装请求体时自动附带明细数组
     assert "buildSubTablePayload" in src
-    assert "...buildSubTablePayload(activePage.value, formState)," in src
-    assert "...buildSubTablePayload(topModal.value.page, topModal.value.formState)," in src
+    assert "...buildSubTablePayload(pg, sourceState)," in src

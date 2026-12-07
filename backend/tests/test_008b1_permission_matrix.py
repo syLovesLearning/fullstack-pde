@@ -52,13 +52,22 @@ def test_tc02_matrix_modal_and_demo_pruning() -> None:
     ):
         assert kw in modal, f"PermissionMatrixModal.vue 应包含: {kw}"
 
-    demo = _read(DEMO_VUE)
+    demo = "\n".join(
+        _read(ROOT / "frontend" / "src" / rel)
+        for rel in (
+            "components/DemoPreviewModal.vue",
+            "components/demo/DemoBlockStage.vue",
+            "components/demo/DemoMockDrawer.vue",
+            "components/demo/DemoSubpageModal.vue",
+            "utils/demoPreviewRuntime.ts",
+        )
+    )
     assert "previewGroup" in demo and "previewRole" in demo, "应提供预览分组/角色切换"
     assert "预览分组" in demo and "预览角色" in demo, "顶部应有分组/角色切换下拉"
     for kw in ("canReadField", "canWriteField", "canSeeButton"):
         assert kw in demo, f"DemoPreviewModal.vue 应实现 {kw} 裁剪"
     assert "!canWriteField(" in demo, "输入框应按 !canWriteField 置只读"
-    assert "canSeeButton(btn)" in demo, "按钮应按 canSeeButton 过滤"
+    assert "canSeeButton(" in demo, "按钮应按 canSeeButton 过滤"
 
     studio = _read(STUDIO_VUE)
     assert "PermissionMatrixModal" in studio, "工作台应挂载 PermissionMatrixModal"

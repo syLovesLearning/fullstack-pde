@@ -58,7 +58,7 @@ def test_tc02_picker_modal_exists_and_compact():
 # ---------- TC-03: 演示与导出接入（verify.py 全绿为最终兜底） ----------
 
 def test_tc03_demo_preview_integrates_picker():
-    src = _read("components/DemoPreviewModal.vue")
+    src = (_read("components/DemoPreviewModal.vue") + "\n" + _read("components/demo/DemoBlockStage.vue") + "\n" + _read("components/demo/DemoMockDrawer.vue") + "\n" + _read("components/demo/DemoSubpageModal.vue") + "\n" + _read("utils/demoPreviewRuntime.ts") + "\n" + _read("utils/demoPreviewActions.ts"))
     assert "RelationPickerModal" in src
     assert "'relation_picker'" in src
     # 只读输入框 + 「🔍 选择」按钮（只读态禁用）

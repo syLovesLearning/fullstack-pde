@@ -51,6 +51,9 @@
 | `frontend/src/components/ApiTester.vue` | ApiTester |
 | `frontend/src/components/BlockRenderer.vue` | BlockRenderer |
 | `frontend/src/components/CodegenPreviewModal.vue` | CodegenPreviewModal |
+| `frontend/src/components/demo/DemoBlockStage.vue` | DemoBlockStage |
+| `frontend/src/components/demo/DemoMockDrawer.vue` | DemoMockDrawer |
+| `frontend/src/components/demo/DemoSubpageModal.vue` | DemoSubpageModal |
 | `frontend/src/components/DemoPreviewModal.vue` | DemoPreviewModal |
 | `frontend/src/components/DemoWorkflowBar.vue` | DemoWorkflowBar |
 | `frontend/src/components/EditableSubTable.vue` | EditableSubTable |
@@ -83,6 +86,8 @@
 | `frontend/src/utils/aiMockModifier.ts` | applySimulatedAiInstruction |
 | `frontend/src/utils/backendExporter.ts` | toEntitySlug, toTableName, toClassName, generateBackendPageFiles, generateBackendProjectBundle, generateBackendProjectBundle, generateBackendProjectBundle |
 | `frontend/src/utils/backendRelationExporter.ts` | ProjectSqlModels, collectTableRelations, buildRelationDdlSql, buildRelationSchemaFields, buildRelationRepoMethods |
+| `frontend/src/utils/demoPreviewActions.ts` | DemoActionDeps, triggerDemoButton, submitDemoForm |
+| `frontend/src/utils/demoPreviewRuntime.ts` | RBAC_ROLES, RBAC_GROUPS, collectFormKeys, collectSubTableKeys, initScopedFormState, getFieldObj, getFieldLabel, getActiveTabId, getActiveTabBlocks, resolveFieldDictOptions, resolveDictTag, canReadField, canWriteField, canSeeButton, pickBlockPayload, buildSubTablePayload, refreshSubtableComputed |
 | `frontend/src/utils/dictExporter.ts` | generateFrontendDictFile, PROJECT_DICTS, getDictOptions, getDictLabel, getDictTagType, renderDictSelectHtml, renderDictTableColHtml |
 | `frontend/src/utils/excelDictHelper.ts` | buildExcelDictMapsPython, buildExcelDictCoerceSnippet |
 | `frontend/src/utils/excelFrontendSnippet.ts` | hasExcelButtons, renderExcelImportModalVue, renderExcelScriptSnippet, exportRowsAsCsvDownload |

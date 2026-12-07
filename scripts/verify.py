@@ -20,7 +20,6 @@ LEGACY_LINE_EXEMPT = {
     "frontend/src/components/AdminCanvas.vue",
     "frontend/src/components/BlockRenderer.vue",
     "frontend/src/components/CodegenPreviewModal.vue",
-    "frontend/src/components/DemoPreviewModal.vue",
     "frontend/src/components/PageMenuSidebar.vue",
     "frontend/src/components/panels/BlockConfigPanel.vue",
     "frontend/src/components/panels/DomainModelPanel.vue",

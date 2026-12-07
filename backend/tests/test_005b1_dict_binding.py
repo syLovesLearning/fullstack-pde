@@ -38,7 +38,7 @@ def test_tc01_domain_model_panel_passes_through_dicts():
 # ---------- TC-02: 演示态字典联动与 Mock 采样 ----------
 
 def test_tc02_demo_preview_receives_dicts_and_renders():
-    src = _read("components/DemoPreviewModal.vue")
+    src = (_read("components/DemoPreviewModal.vue") + "\n" + _read("components/demo/DemoBlockStage.vue") + "\n" + _read("components/demo/DemoMockDrawer.vue") + "\n" + _read("components/demo/DemoSubpageModal.vue") + "\n" + _read("components/demo/demoPreview.css") + "\n" + _read("utils/demoPreviewRuntime.ts") + "\n" + _read("utils/demoPreviewActions.ts"))
     assert "projectDicts?: ProjectDictItem[]" in src
     # 字典选项动态解析与 Tag 解析辅助函数
     assert "resolveFieldDictOptions" in src
@@ -53,7 +53,7 @@ def test_tc02_demo_preview_receives_dicts_and_renders():
 
 def test_tc02_demo_preview_fallback_default_options():
     # 向后兼容：未绑定字典且无静态选项时，仍回退原默认选项
-    src = _read("components/DemoPreviewModal.vue")
+    src = (_read("components/DemoPreviewModal.vue") + "\n" + _read("components/demo/DemoBlockStage.vue") + "\n" + _read("components/demo/DemoMockDrawer.vue") + "\n" + _read("components/demo/DemoSubpageModal.vue") + "\n" + _read("components/demo/demoPreview.css") + "\n" + _read("utils/demoPreviewRuntime.ts") + "\n" + _read("utils/demoPreviewActions.ts"))
     assert "标准选项A" in src
     assert "特批选项B" in src
     assert "企业级选项C" in src

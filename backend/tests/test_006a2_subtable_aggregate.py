@@ -57,7 +57,7 @@ def test_tc02_frontend_exporter_delegates_subtable_render():
 
 
 def test_tc02_demo_preview_recomputes_on_subtable_change():
-    src = _read("components/DemoPreviewModal.vue")
+    src = (_read("components/DemoPreviewModal.vue") + "\n" + _read("components/demo/DemoBlockStage.vue") + "\n" + _read("components/demo/DemoMockDrawer.vue") + "\n" + _read("components/demo/DemoSubpageModal.vue") + "\n" + _read("utils/demoPreviewRuntime.ts") + "\n" + _read("utils/demoPreviewActions.ts"))
     # 子表变更：先重算子表行内公式，再刷新主表聚合字段
     assert "recomputeSubtableRows" in src
     assert "runComputedFields" in src
