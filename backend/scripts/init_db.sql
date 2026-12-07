@@ -82,3 +82,19 @@ CREATE TABLE IF NOT EXISTS pde_page_versions (
 
 CREATE INDEX IF NOT EXISTS idx_pde_page_versions_lookup
     ON pde_page_versions (project_id, page_id, created_at DESC);
+
+-- ----------------------------------------------------------------------------
+-- 5. PDE 项目级字典表 (Project Dicts · 按项目隔离的字典注册表)
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS pde_project_dicts (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id  UUID NOT NULL REFERENCES pde_projects(id) ON DELETE CASCADE,
+    dict_code   TEXT NOT NULL,
+    dict_name   TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    options_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    updated_by  UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (project_id, dict_code)
+);
