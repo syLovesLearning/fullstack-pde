@@ -10,6 +10,7 @@
           <span class="chev">{{ expanded === t.table_name ? '▾' : '▸' }}</span>
           <strong class="tname">{{ t.table_name }}</strong>
           <span class="tag">{{ t.table_title || '未命名' }}</span>
+          <button v-if="writable" class="gen" title="按表关系一键生成表单页" @click.stop="generatePage(t)">⚡ 生成表单</button>
           <span class="cnt">{{ t.columns.length }}字段</span>
         </div>
         <div v-if="expanded === t.table_name" class="sm-cols">
@@ -59,9 +60,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { apiRequest } from '../api/client';
+import type { PdeSchema } from '../types/pde';
+import { buildSchemaFromTableRelations } from '../utils/relationFormGenerator';
 import { parseMultiSqlDdl, type SqlRelationDef, type SqlTableDef } from '../utils/sqlDdlParser';
 
 const props = defineProps<{ token: string; projectId: string; role: string }>();
+const emit = defineEmits<{ (e: 'generated-page', schema: PdeSchema): void }>();
 const writable = computed(() => props.role !== 'readonly');
 const tables = ref<SqlTableDef[]>([]);
 const relations = ref<SqlRelationDef[]>([]);
@@ -123,6 +127,10 @@ function confirmRel() {
 }
 
 const removeRelation = (id: string) => { relations.value = relations.value.filter((r) => r.id !== id); void save(); };
+const generatePage = (t: SqlTableDef) => {
+  emit('generated-page', buildSchemaFromTableRelations(t, tables.value, relations.value, props.projectId));
+  flash(`已按表关系生成「${t.table_title || t.table_name}表单」`);
+};
 watch(() => props.projectId, () => void load());
 onMounted(() => void load());
 </script>
@@ -135,7 +143,9 @@ onMounted(() => void load());
 .sm-item { border: 1px solid #1e293b; border-radius: 6px; background: #1e293b; overflow: hidden; }
 .sm-row { display: flex; align-items: center; gap: 6px; padding: 7px 8px; cursor: pointer; }
 .sm-row:hover { background: #26334d; }
-.chev { color: #38bdf8; flex-shrink: 0; } .cnt { margin-left: auto; color: #94a3b8; font-size: 10px; flex-shrink: 0; }
+.chev { color: #38bdf8; flex-shrink: 0; } .cnt { margin-left: 4px; color: #94a3b8; font-size: 10px; flex-shrink: 0; }
+.gen { margin-left: auto; padding: 2px 6px; background: #172554; color: #38bdf8; border: 1px solid #38bdf8; border-radius: 4px; cursor: pointer; font-size: 10px; flex-shrink: 0; }
+.gen:hover { background: #1d4ed8; color: #fff; }
 .tag { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #334155; color: #bae6fd; flex-shrink: 0; }
 .sm-cols { border-top: 1px solid #334155; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; }
 .sm-col { display: flex; align-items: center; gap: 6px; font-size: 11px; }

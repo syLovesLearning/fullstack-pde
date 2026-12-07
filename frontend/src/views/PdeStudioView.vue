@@ -15,6 +15,7 @@
       @create="createPage"
       @duplicate="duplicatePage"
       @merge-tabs="mergePagesAsTabs"
+      @generated-page="handleGeneratedRelationPage"
     />
 
     <div class="main-area">
@@ -392,6 +393,13 @@ const duplicatePage = async (pageId: string) => {
   selectPage(newId)
   await saveCurrentPage(copy)
   flashNotice(`已复制生成「${copy.meta.pageName}」`)
+}
+
+const handleGeneratedRelationPage = async (schema: PdeSchema) => {
+  pages.push(schema)
+  selectPage(schema.meta.pageId)
+  await saveCurrentPage(schema)
+  flashNotice(`已按表关系生成表单页「${schema.meta.pageName}」并落库`)
 }
 
 const mergePagesAsTabs = async ({ name, pageIds }: { name: string; pageIds: string[] }) => {
