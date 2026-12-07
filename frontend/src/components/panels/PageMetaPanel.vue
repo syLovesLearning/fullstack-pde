@@ -11,6 +11,15 @@
         </option>
       </select>
     </div>
+    <div v-if="schema.meta.pageKind !== 'flow'" class="field-row">
+      <label>绑定审批流</label>
+      <select :value="schema.meta.boundWorkflowPageId || ''" @change="onBoundWorkflowChange">
+        <option value="">未绑定（无审批状态联动）</option>
+        <option v-for="fp in flowPages" :key="fp.meta.pageId" :value="fp.meta.pageId">
+          {{ fp.meta.pageName }} ({{ fp.meta.pageId }})
+        </option>
+      </select>
+    </div>
     <div class="grid-2">
       <div class="field-row"><label>路由路径</label><input v-model="schema.meta.routePath" /></div>
       <div class="field-row"><label>版本号</label><input v-model="schema.meta.version" /></div>
@@ -21,6 +30,11 @@
       <select v-model="schema.screenView.canvas.theme"><option value="dark-tech">深空科技蓝</option><option value="light-clean">浅色极简</option></select>
     </div>
     <button class="bump-btn" @click="bumpVersion">递增版本 (+0.0.1)</button>
+    <button
+      v-if="schema.meta.pageKind !== 'flow' && schema.meta.boundWorkflowPageId && role !== 'readonly'"
+      class="bump-btn sync-btn"
+      @click="emit('sync-workflow-status')"
+    >⚡ 一键推导状态字典</button>
   </div>
 </template>
 
@@ -28,7 +42,8 @@
 import { computed } from 'vue';
 import type { PdeSchema } from '../../types/pde';
 
-const props = defineProps<{ schema: PdeSchema; pages?: PdeSchema[] }>();
+const props = defineProps<{ schema: PdeSchema; pages?: PdeSchema[]; role?: string }>();
+const emit = defineEmits<{ 'sync-workflow-status': [] }>();
 
 const parentCandidates = computed(() => {
   const all = props.pages || [];
@@ -57,6 +72,17 @@ const onParentChange = (e: Event) => {
   }
 };
 
+const flowPages = computed(() => (props.pages || []).filter((p) => p.meta.pageKind === 'flow'));
+
+const onBoundWorkflowChange = (e: Event) => {
+  const val = (e.target as HTMLSelectElement).value;
+  if (val) {
+    props.schema.meta.boundWorkflowPageId = val;
+  } else {
+    delete props.schema.meta.boundWorkflowPageId;
+  }
+};
+
 const bumpVersion = () => {
   const parts = props.schema.meta.version.split('.').map(Number);
   if (parts.length === 3 && !parts.some(isNaN)) { parts[2] += 1; props.schema.meta.version = parts.join('.'); }
@@ -70,4 +96,5 @@ const bumpVersion = () => {
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 input, select, textarea { width: 100%; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; font-family: inherit; }
 .bump-btn { padding: 6px; background: #0f172a; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+.sync-btn { background: #2563eb; }
 </style>

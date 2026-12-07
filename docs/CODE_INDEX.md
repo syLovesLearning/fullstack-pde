@@ -84,6 +84,7 @@
 | `frontend/src/utils/schemaVersionDiff.ts` | DiffPatchItem, LineDiffRow, SchemaDiffReport, computeLineDiff, diffPageSchemas, applySelectedPatches |
 | `frontend/src/utils/sqlDdlParser.ts` | SqlColumnDef, SqlTableDef, SqlRelationDef, parseMultiSqlDdl |
 | `frontend/src/utils/subtableCompute.ts` | evaluateAggregateExpression, recomputeSubtableRows, renderEditableSubTableVue |
+| `frontend/src/utils/workflowStatusSync.ts` | deriveWorkflowStatusOptions, buildWorkflowDictCode |
 | `frontend/src/views/PdeStudioView.vue` | PdeStudioView |
 | `frontend/src/views/SqlFieldImportView.vue` | SqlFieldImportView |
 | `frontend/src/views/VisionImportView.vue` | VisionImportView |
