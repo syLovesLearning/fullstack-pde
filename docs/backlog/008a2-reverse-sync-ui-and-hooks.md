@@ -10,7 +10,7 @@ max_files: 4
 
 # 008a2：反向同步前端入口、Hook 下拉回填与 Diff 确认合入
 
-- **状态**：Draft  
+- **状态**：Approved  
 - **分支**：`feat/008a2-reverse-sync-ui-and-hooks`  
 - **优先级**：P2
 
