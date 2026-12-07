@@ -34,5 +34,5 @@
 | `009a2-ai-module-planner-modal.md` | Draft | 009a2-ai-module-planner-modal（一句话生成完整业务模块弹窗与导入） |
 | `009b1-backend-core-pytest-suite.md` | Draft | 009b1-backend-core-pytest-suite（后端核心服务与边界单测补全） |
 | `009b2-frontend-vitest-and-verify-gate.md` | Done | 009b2-frontend-vitest-and-verify-gate（前端 Vitest 单测与 verify.py 门禁接入） |
-| `009c1-refactor-ai-service-split.md` | Draft | 009c1-refactor-ai-service-split（拆分 pde_ai_service.py 超 200 行模块） |
+| `009c1-refactor-ai-service-split.md` | Done | 009c1-refactor-ai-service-split（拆分 pde_ai_service.py 超 200 行模块） |
 | `009c2-refactor-demo-modal-split.md` | Draft | 009c2-refactor-demo-modal-split（拆分 DemoPreviewModal.vue 超 200 行模块） |
