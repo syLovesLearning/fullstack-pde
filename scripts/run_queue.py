@@ -46,7 +46,7 @@ def _report_passed() -> bool:
     if not REPORT.is_file():
         return False
     first_lines = REPORT.read_text(encoding="utf-8", errors="replace").splitlines()[:5]
-    return any(line.strip().upper() in ("STATUS: PASS", "STATUS: COMPLETED") for line in first_lines)
+    return any(line.strip().upper() in ("STATUS: PASS", "STATUS: COMPLETED", "STATUS: DONE", "STATUS: SUCCESS") for line in first_lines)
 
 
 def main() -> int:
