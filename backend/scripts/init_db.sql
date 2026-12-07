@@ -98,3 +98,15 @@ CREATE TABLE IF NOT EXISTS pde_project_dicts (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (project_id, dict_code)
 );
+
+-- ----------------------------------------------------------------------------
+-- 6. PDE 项目 SQL 表结构与关系表 (SQL Models · 项目级单行覆盖式存储)
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS pde_sql_models (
+    project_id     UUID PRIMARY KEY REFERENCES pde_projects(id) ON DELETE CASCADE,
+    tables_json    JSONB NOT NULL DEFAULT '[]'::jsonb,
+    relations_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    updated_by     UUID REFERENCES users(id) ON DELETE SET NULL,
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
