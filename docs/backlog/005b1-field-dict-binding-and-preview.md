@@ -13,7 +13,7 @@ max_files: 7
 
 # 005b1：字段字典绑定（dictCode）属性面板与演示态/Mock 联动
 
-- **状态**：Approved  
+- **状态**：InReview  
 - **分支**：`feat/005b1-field-dict-binding-and-preview`  
 - **优先级**：P0
 

@@ -60,6 +60,19 @@
     <!-- 下拉 / 单选 / 多选 / 级联选项列表 -->
     <template v-else-if="meta.hasOptions">
       <label class="up-cell">
+        <span>绑定项目字典 (dictCode)</span>
+        <select :value="field.dictCode || ''" @change="onDictCodeChange(($event.target as HTMLSelectElement).value)">
+          <option value="">手动维护静态选项</option>
+          <option v-for="d in projectDicts" :key="d.dict_code" :value="d.dict_code">{{ d.dict_name }} ({{ d.dict_code }})</option>
+        </select>
+      </label>
+      <div v-if="field.dictCode" class="up-cell">
+        <span>字典选项预览（{{ boundDictOptions.length }} 项）</span>
+        <div class="dict-preview">
+          <span v-for="o in boundDictOptions" :key="String(o.value)" class="dict-tag" :class="o.color">{{ o.label }}</span>
+        </div>
+      </div>
+      <label v-else class="up-cell">
         <span>选项配置（每行 格式：显示名:值，如 审批通过:1）</span>
         <textarea rows="3" :value="optionsText" @change="updateOptionsFromText(($event.target as HTMLTextAreaElement).value)" />
       </label>
@@ -98,9 +111,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { EntityField, UiComponentProps } from '../../types/pde';
+import type { ProjectDictItem } from '../../api/pdeDictClient';
 import { getComponentMeta } from '../../data/elementComponentCatalog';
 
-const props = defineProps<{ field: EntityField }>();
+const props = defineProps<{ field: EntityField; projectDicts?: ProjectDictItem[] }>();
 
 const meta = computed(() => getComponentMeta(props.field.uiComponent));
 const propsObj = computed<UiComponentProps>(() => props.field.uiProps || {});
@@ -114,6 +128,13 @@ const numOrUndef = (e: Event) => {
   const v = (e.target as HTMLInputElement).value;
   return v === '' ? undefined : Number(v);
 };
+
+const onDictCodeChange = (val: string) => {
+  props.field.dictCode = val || undefined;
+};
+const boundDictOptions = computed(
+  () => (props.projectDicts || []).find((d) => d.dict_code === props.field.dictCode)?.options || []
+);
 
 const optionsText = computed(() =>
   (propsObj.value.options || meta.value?.defaultProps?.options || [])
@@ -142,4 +163,11 @@ const updateOptionsFromText = (raw: string) => {
 .up-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 .up-cell { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: #475569; }
 .up-cell input, .up-cell select, .up-cell textarea { font-size: 11px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; font-family: inherit; }
+.dict-preview { display: flex; flex-wrap: wrap; gap: 4px; }
+.dict-tag { padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 600; white-space: nowrap; }
+.dict-tag.blue { background: #dbeafe; color: #1d4ed8; }
+.dict-tag.green { background: #dcfce7; color: #166534; }
+.dict-tag.amber { background: #fef3c7; color: #92400e; }
+.dict-tag.red { background: #fee2e2; color: #991b1b; }
+.dict-tag.gray { background: #e2e8f0; color: #475569; }
 </style>
