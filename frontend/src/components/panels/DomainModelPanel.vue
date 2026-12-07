@@ -32,6 +32,29 @@
     </div>
 
     <div v-if="copyToast" class="dm-copy-toast">{{ copyToast }}</div>
+    <template v-if="viewMode === 'table'">
+      <div class="grp-filter-bar">
+        <span class="gf-label">分区：</span>
+        <button class="fpill" :class="{ active: !activeGroupFilter }" @click="activeGroupFilter = ''">全部</button>
+        <button
+          v-for="g in allGroupNames"
+          :key="g"
+          class="fpill"
+          :class="{ active: activeGroupFilter === g }"
+          @click="activeGroupFilter = activeGroupFilter === g ? '' : g"
+        >{{ g }}</button>
+      </div>
+      <FieldBatchToolbar
+        :selected-count="selectedKeys.length"
+        :blocks="blocks || []"
+        :group-suggestions="allGroupNames"
+        @set-group="batchSetGroup"
+        @set-status="batchSetStatus"
+        @set-required="batchSetRequired"
+        @bind-to-block="batchBindToBlock"
+        @clear-selection="clearSelection"
+      />
+    </template>
     <div ref="groupListRef" class="group-list">
       <div v-for="grp in rootGroups" :key="grp.rootId" class="grp-box" :class="{ current: grp.isCurrent }">
         <div class="grp-head" @click="toggleGroup(grp.rootId)">
@@ -48,17 +71,19 @@
           <div v-if="viewMode === 'table'" class="flat-tbl-wrap">
             <table class="flat-tbl">
               <thead>
-                <tr><th>中文名</th><th>Key</th><th>组件</th><th>必</th><th>状态</th><th>说明</th><th></th></tr>
+                <tr><th class="c-center"><input type="checkbox" class="chk-sm" :disabled="!grp.isCurrent" :checked="isGrpAllSelected(grp)" title="全选当前过滤行" @change="toggleGrpSelectAll(grp)" /></th><th>中文名</th><th>Key</th><th>组件</th><th>必</th><th>状态</th><th>分区</th><th>说明</th><th></th></tr>
               </thead>
               <tbody>
                 <tr
                   v-for="(f, idx) in grp.fields"
+                  v-show="matchGroup(f)"
                   :key="f.key + '_' + idx"
                   :data-field-key="grp.isCurrent ? f.key : undefined"
                   :class="{ 'field-focused': grp.isCurrent && activeFocusKey === f.key }"
                   @contextmenu.prevent="copyFieldKey(f)"
                   title="右键直接复制字段 key"
                 >
+                  <td class="c-center"><input type="checkbox" class="chk-sm" :disabled="!grp.isCurrent" :checked="selectedKeys.includes(f.key)" title="勾选参与批量维护" @change="toggleRowSelect(f)" /></td>
                   <td><input v-model="f.label" :disabled="!grp.isCurrent" class="tbl-inp" /></td>
                   <td><input v-model="f.key" :disabled="!grp.isCurrent" class="tbl-inp mono" /></td>
                   <td>
@@ -76,6 +101,7 @@
                       <option value="deprecated">废弃</option>
                     </select>
                   </td>
+                  <td><input v-model="f.group" :disabled="!grp.isCurrent" class="tbl-inp" placeholder="如:基础信息" /></td>
                   <td><input v-model="f.customNote" :disabled="!grp.isCurrent" class="tbl-inp" placeholder="备注/自定义" /></td>
                   <td>
                     <template v-if="grp.isCurrent">
@@ -187,20 +213,25 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import type { ApiSourceSpec, ComputeSpec, EntityField, PdeSchema } from '../../types/pde';
+import type { ApiSourceSpec, ComputeSpec, EntityField, FieldStatusState, PdeBlock, PdeSchema } from '../../types/pde';
 import { deleteReusablePreset, listReusablePresets, saveReusablePreset, type ReusableFieldPreset } from '../../utils/reusableFields';
 import { ELEMENT_COMPONENT_CATALOG, getComponentMeta } from '../../data/elementComponentCatalog';
 import FieldUiPropsEditor from './FieldUiPropsEditor.vue';
+import FieldBatchToolbar from './FieldBatchToolbar.vue';
 
 const props = defineProps<{
   entity?: PdeSchema['domainModel']['entities'][0];
   pages?: PdeSchema[];
   currentPage?: PdeSchema;
+  blocks?: PdeBlock[];
   focusedFieldKey?: string;
   focusSeq?: number;
 }>();
 
 const viewMode = ref<'card' | 'table'>('card');
+// 002b: 分区筛选（"" 为全部）与多选批量维护
+const activeGroupFilter = ref('');
+const selectedKeys = ref<string[]>([]);
 const onUiCompChange = (f: EntityField) => {
   const meta = getComponentMeta(f.uiComponent);
   if (!meta) return;
@@ -285,6 +316,90 @@ watch(
 );
 
 const toggleGroup = (id: string) => { collapsed[id] = !collapsed[id]; };
+
+// ===== 002b: 分区筛选胶囊 + 批量维护逻辑 =====
+const allGroupNames = computed(() => {
+  const set = new Set<string>();
+  for (const g of rootGroups.value) for (const f of g.fields) set.add(f.group || '未分组');
+  const names = [...set];
+  if (!names.includes('未分组')) names.push('未分组');
+  return names;
+});
+const matchGroup = (f: EntityField) => !activeGroupFilter.value || (f.group || '未分组') === activeGroupFilter.value;
+const toggleRowSelect = (f: EntityField) => {
+  const i = selectedKeys.value.indexOf(f.key);
+  if (i >= 0) selectedKeys.value.splice(i, 1);
+  else selectedKeys.value.push(f.key);
+};
+const isGrpAllSelected = (grp: { fields: EntityField[] }) => {
+  const vis = grp.fields.filter(matchGroup);
+  return vis.length > 0 && vis.every((f) => selectedKeys.value.includes(f.key));
+};
+const toggleGrpSelectAll = (grp: { fields: EntityField[] }) => {
+  const vis = grp.fields.filter(matchGroup);
+  if (isGrpAllSelected(grp)) {
+    const keys = new Set(vis.map((f) => f.key));
+    selectedKeys.value = selectedKeys.value.filter((k) => !keys.has(k));
+    return;
+  }
+  for (const f of vis) if (!selectedKeys.value.includes(f.key)) selectedKeys.value.push(f.key);
+};
+const flashToast = (msg: string) => {
+  copyToast.value = msg;
+  setTimeout(() => { if (copyToast.value === msg) copyToast.value = ''; }, 2200);
+};
+const batchSetGroup = (group: string) => {
+  let n = 0;
+  for (const f of props.entity?.fields || []) {
+    if (!selectedKeys.value.includes(f.key)) continue;
+    if (group === '未分组') delete f.group;
+    else f.group = group;
+    n++;
+  }
+  flashToast(`已为 ${n} 个字段设置分区「${group}」`);
+};
+const batchSetStatus = (status: FieldStatusState) => {
+  let n = 0;
+  for (const f of props.entity?.fields || []) {
+    if (selectedKeys.value.includes(f.key)) { f.statusState = status; n++; }
+  }
+  flashToast(`已批量修改 ${n} 个字段状态`);
+};
+const batchSetRequired = (val: boolean) => {
+  let n = 0;
+  for (const f of props.entity?.fields || []) {
+    if (selectedKeys.value.includes(f.key)) { f.required = val; n++; }
+  }
+  flashToast(`已批量${val ? '设为必填' : '设为选填'} ${n} 个字段`);
+};
+const clearSelection = () => { selectedKeys.value = []; };
+const BLOCK_FIELD_PROP: Record<string, 'fields' | 'formFields' | 'columns' | 'displayFields'> = {
+  FilterBar: 'fields',
+  FormSection: 'formFields',
+  DataTable: 'columns',
+  DetailCard: 'displayFields',
+};
+const batchBindToBlock = (blockId: string) => {
+  const blk = (props.blocks || []).find((b) => b.id === blockId);
+  const prop = blk ? BLOCK_FIELD_PROP[blk.type] : undefined;
+  if (!blk || !prop || !selectedKeys.value.length) return;
+  const arr: string[] = Array.isArray(blk.props[prop]) ? [...blk.props[prop]] : [];
+  const bound = new Set(arr);
+  let added = 0;
+  for (const f of props.entity?.fields || []) {
+    if (!selectedKeys.value.includes(f.key) || bound.has(f.key)) continue;
+    arr.push(f.key);
+    bound.add(f.key);
+    added++;
+  }
+  blk.props[prop] = arr;
+  flashToast(added ? `已批量绑定 ${added} 个字段到「${blk.title}」` : '所选字段均已绑定，无新增');
+};
+// 页面/实体切换或视图模式切换时清空批量选择与分区过滤
+watch([() => props.currentPage, () => props.entity, viewMode], () => {
+  selectedKeys.value = [];
+  activeGroupFilter.value = '';
+});
 const ensureApi = (f: EntityField): ApiSourceSpec => {
   if (!f.apiSource) f.apiSource = { method: 'GET', endpoint: '', valuePath: '', trigger: 'on_load', dependsOn: [] };
   return f.apiSource;
@@ -383,4 +498,8 @@ input, select { width: 100%; padding: 4px 6px; border: 1px solid #cbd5e1; border
 .reuse-row { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #fde68a; border-radius: 5px; padding: 5px 7px; gap: 6px; }
 .reuse-info { display: flex; flex-direction: column; min-width: 0; }
 .reuse-info small { color: #64748b; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp-filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
+.gf-label { font-size: 11px; color: #64748b; }
+.fpill { border: 1px solid #cbd5e1; background: #fff; color: #475569; border-radius: 999px; padding: 2px 9px; font-size: 11px; cursor: pointer; }
+.fpill.active { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
 </style>

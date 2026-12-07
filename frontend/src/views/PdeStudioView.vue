@@ -132,7 +132,7 @@
                 :all-blocks="currentPage.blocks"
               />
             </template>
-            <DomainModelPanel v-else-if="activeTab === 'domain'" :entity="primaryEntity" :pages="pages" :current-page="currentPage" :focused-field-key="focusedFieldKey" :focus-seq="focusSeq" />
+            <DomainModelPanel v-else-if="activeTab === 'domain'" :entity="primaryEntity" :pages="pages" :current-page="currentPage" :blocks="currentPage.blocks" :focused-field-key="focusedFieldKey" :focus-seq="focusSeq" />
             <div v-else-if="activeTab === 'meta'" class="meta-stack">
               <PageMetaPanel :schema="currentPage" :pages="pages" />
               <div class="ver-box">
