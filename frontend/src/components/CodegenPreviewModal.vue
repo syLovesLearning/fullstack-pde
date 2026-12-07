@@ -79,6 +79,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { PdeSchema } from '../types/pde';
+import type { ProjectDictItem } from '../api/pdeDictClient';
 import {
   generateCoreRuntimeFiles,
   buildPageNodeBundle,
@@ -93,13 +94,14 @@ const props = defineProps<{
   token: string;
   currentPage: PdeSchema;
   allPages: PdeSchema[];
+  projectDicts?: ProjectDictItem[];
 }>();
 
 defineEmits<{ (e: 'close'): void }>();
 
 const triplet = computed(() => buildPageNodeBundle(props.currentPage, props.allPages));
 const modBundle = computed(() => generateModuleFolderBundles(props.allPages));
-const projectBundle = computed(() => generateProjectScaffoldBundle(props.allPages));
+const projectBundle = computed(() => generateProjectScaffoldBundle(props.allPages, props.projectDicts));
 const bePage = computed(() => generateBackendPageFiles(props.currentPage, props.allPages));
 const allFiles = computed(() => ({
   ...projectBundle.value,
@@ -118,7 +120,7 @@ const syncDirectlyToLocal = async () => {
   syncing.value = true;
   syncReport.value = '';
   try {
-    const inc = generateSafeIncrementalBundle(props.allPages);
+    const inc = generateSafeIncrementalBundle(props.allPages, props.projectDicts);
     const res = await fetch('/api/v1/pde/sync-to-local', {
       method: 'POST',
       headers: {
@@ -167,6 +169,7 @@ const runtimeFileItems = computed(() => [
   { path: 'pde_sync.config.json', shortName: 'pde_sync.config.json', tag: '配置', tagClass: 'fw' },
   { path: 'src/pde-runtime/usePdePage.ts', shortName: 'usePdePage.ts', tag: '基建', tagClass: 'fw' },
   { path: 'src/pde-runtime/PdeSubpageModal.vue', shortName: 'PdeSubpageModal.vue', tag: '基建', tagClass: 'fw' },
+  { path: 'src/pde-runtime/projectDicts.ts', shortName: 'projectDicts.ts', tag: '基建', tagClass: 'fw' },
 ]);
 
 const copyCurrentCode = async () => {
@@ -188,7 +191,7 @@ const copyCurrentCode = async () => {
 const downloadZip = async (mode: 'safe_incremental' | 'page' | 'project' | 'runtime_only') => {
   const filesToPack =
     mode === 'runtime_only'
-      ? generateCoreRuntimeFiles()
+      ? generateCoreRuntimeFiles(props.projectDicts)
       : mode === 'safe_incremental'
         ? generateSafeIncrementalBundle(props.allPages).allZipFiles
         : mode === 'page'
