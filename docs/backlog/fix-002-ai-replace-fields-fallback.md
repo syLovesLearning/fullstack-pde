@@ -8,7 +8,7 @@ max_files: 2
 ---
 # fix-002-ai-replace-fields-fallback
 
-- **状态**：InReview
+- **状态**：Done
 - **提出日期**：2026-12-07
 - **责任分工**：规约 / 考卷 / Review = Gemini ｜ 编码 / 单测 / `verify.py` = ZCode
 
