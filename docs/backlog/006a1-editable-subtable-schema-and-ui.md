@@ -12,7 +12,7 @@ max_files: 6
 
 # 006a1：主子表行内编辑区块（EditableSubTable）定义与画布/演示态编辑
 
-- **状态**：Approved  
+- **状态**：InReview  
 - **分支**：`feat/006a1-editable-subtable-schema-and-ui`  
 - **优先级**：P1
 

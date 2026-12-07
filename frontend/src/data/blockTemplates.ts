@@ -17,7 +17,8 @@ export const BLOCK_TEMPLATES: BlockTemplateItem[] = [
   { type: 'DetailCard', label: '详情与预警面板 (DetailCard)', desc: '字段展示与红线校验规则', defaultW: 4, defaultH: 7 },
   { type: 'StatCards', label: 'KPI 指标卡组 (StatCards)', desc: '核心汇总数据卡片栏', defaultW: 12, defaultH: 2 },
   { type: 'StepFlow', label: '状态进度条 (StepFlow)', desc: '流转阶段步骤展示', defaultW: 12, defaultH: 2 },
-  { type: 'ChartPanel', label: '分析图表区块 (ChartPanel)', desc: '折线/柱状/饼图容器', defaultW: 6, defaultH: 6 }
+  { type: 'ChartPanel', label: '分析图表区块 (ChartPanel)', desc: '折线/柱状/饼图容器', defaultW: 6, defaultH: 6 },
+  { type: 'EditableSubTable', label: '行内编辑子表 (EditableSubTable)', desc: '主子表一对多明细行内增删改', defaultW: 12, defaultH: 6 }
 ];
 
 export function createBlockFromTemplate(type: BlockType, yOffset: number, entityId: string): PdeBlock {
@@ -41,6 +42,8 @@ export function createBlockFromTemplate(type: BlockType, yOffset: number, entity
     base.props = { steps: ['提交申请', '主管审核', '总监特批', '归档生效'], currentStep: 1 };
   } else if (type === 'ChartPanel') {
     base.props = { chartType: 'bar', xAxis: 'customer_name', yAxis: 'total_amount' };
+  } else if (type === 'EditableSubTable') {
+    base.props = { subFieldKey: 'items', columns: [], allowAdd: true, allowDelete: true };
   }
   return base;
 }

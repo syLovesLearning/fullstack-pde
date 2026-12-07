@@ -399,6 +399,22 @@
                 {{ idx + 1 }}. {{ st }}
               </span>
             </div>
+
+            <!-- 4.5 EditableSubTable 主子表行内编辑明细 -->
+            <div v-else-if="blk.type === 'EditableSubTable'" class="dc-form">
+              <EditableSubTable
+                :title="blk.title"
+                :columns="blk.props.columns || []"
+                :fields="activePage.domainModel.entities[0]?.fields || []"
+                v-model="formState[subFieldKeyOf(blk)]"
+                :readonly="activePageMode === 'view'"
+                :allow-add="blk.props.allowAdd"
+                :allow-delete="blk.props.allowDelete"
+                :project-dicts="projectDicts"
+                @cell-change="onSubCellChange"
+              />
+            </div>
+
             <div v-else class="rt-detail-grid">
               <div v-for="df in blk.props.displayFields || []" :key="df" class="rt-detail-item">
                 <span>{{ getFieldLabel(activePage, df) }}：</span>
@@ -649,6 +665,21 @@ RES: {{ JSON.stringify(lg.responseBody, null, 2) }}</pre>
               </div>
             </div>
 
+            <!-- EditableSubTable 子页面行内编辑明细 -->
+            <div v-else-if="blk.type === 'EditableSubTable'" class="dc-form">
+              <EditableSubTable
+                :title="blk.title"
+                :columns="blk.props.columns || []"
+                :fields="topModal.page.domainModel.entities[0]?.fields || []"
+                v-model="topModal.formState[subFieldKeyOf(blk)]"
+                :readonly="topModal.mode === 'view'"
+                :allow-add="blk.props.allowAdd"
+                :allow-delete="blk.props.allowDelete"
+                :project-dicts="projectDicts"
+                @cell-change="onSubCellChange"
+              />
+            </div>
+
             <div v-else class="rt-detail-grid">
               <div v-for="df in blk.props.displayFields || blk.props.columns || []" :key="df" class="rt-detail-item">
                 <span>{{ getFieldLabel(topModal.page, df) }}：</span>
@@ -667,6 +698,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import type { ActionButtonItem, FieldOptionItem, PageOpenMode, PdeBlock, PdeSchema } from '../types/pde';
 import type { ProjectDictItem } from '../api/pdeDictClient';
 import { isFieldReadonly, runButtonAction, runComputedFields, runFieldEvents, runOnLoadApiFields, type PageRuntimeContext } from '../utils/actionRunner';
+import EditableSubTable from './EditableSubTable.vue';
 import {
   extractPageEndpoints,
   generateMockDataset,
@@ -727,11 +759,28 @@ function collectFormKeys(pg: PdeSchema): string[] {
   return Array.from(keys);
 }
 
+// 006a1: 收集页面全部 EditableSubTable 明细键（含 TabGroup 嵌套，缺省 items）
+function collectSubTableKeys(pg: PdeSchema): string[] {
+  const keys: string[] = [];
+  const scan = (blocks: PdeBlock[]) => {
+    for (const blk of blocks || []) {
+      if (blk.type === 'EditableSubTable') keys.push(blk.props?.subFieldKey || 'items');
+      else if (blk.type === 'TabGroup') for (const tab of blk.props?.tabs || []) scan(tab?.blocks || []);
+    }
+  };
+  scan(pg.blocks || []);
+  return keys;
+}
+
 function initScopedFormState(pg: PdeSchema, seedRow: Record<string, any>, extraParams?: Record<string, any>): Record<string, any> {
   const boundKeys = collectFormKeys(pg);
   const scoped: Record<string, any> = {};
   for (const k of boundKeys) {
     scoped[k] = seedRow?.[k] ?? undefined;
+  }
+  // 006a1: 明细键初始化为数组，编辑态回填已有明细行
+  for (const sfk of collectSubTableKeys(pg)) {
+    scoped[sfk] = Array.isArray(seedRow?.[sfk]) ? JSON.parse(JSON.stringify(seedRow[sfk])) : [];
   }
   if (extraParams) {
     Object.assign(scoped, extraParams);
@@ -1020,11 +1069,25 @@ function pickBlockPayload(blk: any, sourceState: Record<string, any>): Record<st
   return picked;
 }
 
+// 006a1: 提交请求体自动附带全部 EditableSubTable 明细数组（缺省 items）
+function buildSubTablePayload(pg: PdeSchema, sourceState: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const sfk of collectSubTableKeys(pg)) out[sfk] = Array.isArray(sourceState[sfk]) ? sourceState[sfk] : [];
+  return out;
+}
+
+const subFieldKeyOf = (blk: PdeBlock) => blk.props?.subFieldKey || 'items';
+
+const onSubCellChange = (payload: { rowIndex: number; fieldKey: string; value: any }) => {
+  flashToast(`[子表联动] 第 ${payload.rowIndex + 1} 行 ${payload.fieldKey} 已改为 ${String(payload.value)}`);
+};
+
 const submitFormMock = async (blk: any) => {
   const isEdit = activePageMode.value === 'edit';
   const payload = {
     ...(isEdit && mockRows.value[0]?.id ? { id: mockRows.value[0].id } : {}),
     ...pickBlockPayload(blk, formState),
+    ...buildSubTablePayload(activePage.value, formState),
   };
   const res = await simulateMockApiCall({
     method: isEdit ? 'PUT' : 'POST',
@@ -1044,6 +1107,7 @@ const submitModalForm = async (blk: any) => {
   const payload = {
     ...(isEdit && topModal.value.rowId !== undefined ? { id: topModal.value.rowId } : {}),
     ...pickBlockPayload(blk, topModal.value.formState),
+    ...buildSubTablePayload(topModal.value.page, topModal.value.formState),
   };
   const res = await simulateMockApiCall({
     method: isEdit ? 'PUT' : 'POST',
