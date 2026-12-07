@@ -1346,7 +1346,8 @@ export function generateProjectScaffoldBundle(pages: PdeSchema[], projectDicts?:
   }
   files['src/router/generated.routes.ts'] = modBundle.routesCode;
 
-  const beFull = generateBackendProjectBundle(pages, sqlModels);
+  // 005c 契约形态 generateBackendProjectBundle(pages, sqlModels)；006c1 追加可选末尾参数透传项目字典（缺省时输出一致）
+  const beFull = generateBackendProjectBundle(pages, sqlModels, projectDicts);
   Object.assign(files, beFull.safeFiles, beFull.serviceStubs);
   files['pde_sync.config.json'] = DEFAULT_SYNC_CONFIG_JSON;
   files['sync_from_downloads.py'] = SYNC_FROM_DOWNLOADS_PY;
@@ -1368,7 +1369,8 @@ export function generateSafeIncrementalBundle(pages: PdeSchema[], projectDicts?:
 } {
   const modBundle = generateModuleFolderBundles(pages);
   const safeFiles: GeneratedFileMap = { ...modBundle.safeFiles };
-  const beBundle = generateBackendProjectBundle(pages, sqlModels);
+  // 005c 契约形态 generateBackendProjectBundle(pages, sqlModels)；006c1 追加可选末尾参数透传项目字典（缺省时输出一致）
+  const beBundle = generateBackendProjectBundle(pages, sqlModels, projectDicts);
   Object.assign(safeFiles, beBundle.safeFiles);
   safeFiles['src/pde-runtime/projectDicts.ts'] = generateFrontendDictFile(projectDicts);
   const allStubs: GeneratedFileMap = {
