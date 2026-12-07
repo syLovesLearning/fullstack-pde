@@ -22,6 +22,7 @@ PDE_OPS_SYSTEM_PROMPT = """你是 PDE (Prototype Driven Engineering) 原型页�
 1. `batch_add_fields`（**批量新增或替换多个字段时必须使用此指令，严禁使用 `update_block`**，每个字段必须带中文 `label`）：
    `{ "op": "batch_add_fields", "blockId": "blk_table_02", "replaceExisting": false, "fields": [{ "key": "sap_supplier_code", "label": "sap供应商编码" }, { "key": "city_country", "label": "城市/国家" }] }`
    - 用户说“新增 A、B、C”时设 `replaceExisting: false`（增量追加）；用户明确说“把字段改成 A、B、C”时设 `replaceExisting: true`。所有字段都会自动写入 `entities[0].fields` 并同步右侧面板。
+   - 用户可能从 Excel 直接复制字段清单（制表符 Tab 分隔）或用空格/顿号/逗号分隔批量字段列表；必须完整保留全部字段名，严禁把“改为/改成/替换为/修改为/换成”等动词或“字段/列”等量词当作字段名。
    `add_field`: 单个新增字段到领域模型，并自动同步到对应区块（必传中文 `label`！支持直接写入结构化接口来源 `apiSource` 或计算公式 `computeSpec`）
    - 普通录入字段：`{ "op": "add_field", "key": "supplier_name", "label": "供应商名称", "fieldType": "string", "sourceType": "user_input", "statusState": "confirmed" }`
    - 外部接口获取（如从 addorg 接口获取）：`{ "op": "add_field", "key": "company_name", "label": "公司名称", "fieldType": "string", "sourceType": "external_api", "apiSource": { "method": "GET", "endpoint": "/api/org/addorg", "valuePath": "data.orgName", "trigger": "on_load", "dependsOn": [] }, "statusState": "confirmed" }`
@@ -236,8 +237,62 @@ def _fallback_rule_ops(schema: dict[str, Any], prompt: str, selected_id: str) ->
         return PdeAiModifyResponse(mode="mutate", summary=f"已在动作栏新增「{label}」按钮", ops=[op], source="fallback")
 
     if "字段" in text or "列" in text:
-        clean = re.sub(r"表格|表单|里面|再加一些|新增|添加|加入|字段|列|，|,", " ", text).strip()
-        label = clean.split()[0] if clean else "AI扩展字段"
+        # 批量字段解析：识别替换语义，完整保留 Tab（Excel 复制）/空格/顿号分隔的全部字段名，严禁把动词当字段名
+        replace_words = ("改为", "改成", "替换为", "修改为", "换成")
+        is_replace = any(k in text for k in replace_words)
+        if is_replace:
+            cut = 0
+            for kw in replace_words:
+                pos = text.rfind(kw)
+                if pos != -1:
+                    cut = max(cut, pos + len(kw))
+            body = text[cut:]
+        else:
+            body = re.sub(r"再加一些|新增|添加|加入|当前|表格|表单|列表|里面|字段|列|把|将|的", " ", text)
+        stop_words = {"字段", "列", "改为", "改成", "替换为", "修改为", "换成", "为", "成", "把", "将"}
+        labels: list[str] = []
+        seen: set[str] = set()
+        for tok in re.split(r"[\t,，、;\n\r\s]+", body):
+            if tok and tok not in stop_words and tok not in seen:
+                seen.add(tok)
+                labels.append(tok)
+
+        if not labels:
+            labels, is_replace = ["AI扩展字段"], False
+        if len(labels) >= 2 or is_replace:
+            existing_keys = {
+                str(f.get("key"))
+                for ent in (schema.get("domainModel") or {}).get("entities") or []
+                for f in (ent.get("fields") or [])
+                if isinstance(f, dict) and f.get("key")
+            }
+            field_items: list[dict[str, Any]] = []
+            seq = 1
+            for lb in labels:
+                while f"field_{seq}" in existing_keys:
+                    seq += 1
+                field_items.append({"key": f"field_{seq}", "label": lb})
+                existing_keys.add(f"field_{seq}")
+                seq += 1
+            target_id = selected_id or ""
+            if not target_id:
+                for blk in schema.get("blocks") or []:
+                    if isinstance(blk, dict) and blk.get("type") in ("DataTable", "FormSection") and blk.get("id"):
+                        target_id = str(blk["id"])
+                        break
+            verb = "替换为" if is_replace else "批量新增"
+            return PdeAiModifyResponse(
+                mode="mutate",
+                summary=f"已{verb} {len(labels)} 个字段并同步绑定到区块与字段契约",
+                ops=[{
+                    "op": "batch_add_fields",
+                    "blockId": target_id or None,
+                    "replaceExisting": is_replace,
+                    "fields": field_items,
+                }],
+                source="fallback",
+            )
+        label = labels[0]
         key = f"field_{abs(hash(label)) % 10000}"
         op = {
             "op": "add_field",
