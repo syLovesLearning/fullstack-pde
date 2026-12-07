@@ -26,26 +26,27 @@
 
 | File | Exports / Component |
 | :--- | :--- |
-| `frontend/src/App.vue` | App |
 | `frontend/src/api/client.ts` | UserInfo, AuthResponse, apiUrl, apiRequest, fetchAuthMode, devLogin, passcodeLogin, loginUser, registerUser, fetchMe |
 | `frontend/src/api/pdeClient.ts` | AiModifyResult, listPdeProjects, createPdeProject, updatePdeProject, deletePdeProject, listPdePages, savePdePage, deletePdePage, listPageVersions, createPageVersion, rollbackPageVersion, aiModifyPdePage, createPageFromImage |
+| `frontend/src/App.vue` | App |
 | `frontend/src/components/AdminCanvas.vue` | AdminCanvas |
 | `frontend/src/components/AiChatDrawer.vue` | AiChatDrawer |
 | `frontend/src/components/ApiTester.vue` | ApiTester |
+| `frontend/src/components/BlockRenderer.vue` | BlockRenderer |
 | `frontend/src/components/CodegenPreviewModal.vue` | CodegenPreviewModal |
 | `frontend/src/components/DemoPreviewModal.vue` | DemoPreviewModal |
 | `frontend/src/components/FlowCanvas.vue` | FlowCanvas |
 | `frontend/src/components/PageMenuSidebar.vue` | PageMenuSidebar |
-| `frontend/src/components/PasscodeGate.vue` | PasscodeGate |
-| `frontend/src/components/PdeProjectManager.vue` | PdeProjectManager |
-| `frontend/src/components/ScreenCanvas.vue` | ScreenCanvas |
-| `frontend/src/components/VersionDiffBody.vue` | VersionDiffBody |
-| `frontend/src/components/VersionDiffModal.vue` | VersionDiffModal |
 | `frontend/src/components/panels/BlockConfigPanel.vue` | BlockConfigPanel |
 | `frontend/src/components/panels/DomainModelPanel.vue` | DomainModelPanel |
 | `frontend/src/components/panels/FieldUiPropsEditor.vue` | FieldUiPropsEditor |
 | `frontend/src/components/panels/PageMetaPanel.vue` | PageMetaPanel |
 | `frontend/src/components/panels/WorkflowConfigPanel.vue` | WorkflowConfigPanel |
+| `frontend/src/components/PasscodeGate.vue` | PasscodeGate |
+| `frontend/src/components/PdeProjectManager.vue` | PdeProjectManager |
+| `frontend/src/components/ScreenCanvas.vue` | ScreenCanvas |
+| `frontend/src/components/VersionDiffBody.vue` | VersionDiffBody |
+| `frontend/src/components/VersionDiffModal.vue` | VersionDiffModal |
 | `frontend/src/data/blockTemplates.ts` | BlockTemplateItem, BLOCK_TEMPLATES, createBlockFromTemplate |
 | `frontend/src/data/buttonPresets.ts` | ButtonPresetTpl, BUTTON_PRESETS |
 | `frontend/src/data/defaultPages.ts` | defaultPages |
@@ -59,8 +60,11 @@
 | `frontend/src/utils/htmlExporter.ts` | exportStandaloneHtml |
 | `frontend/src/utils/mockApiEngine.ts` | MockApiLog, generateSingleMockRow, generateMockDataset, extractPageEndpoints, simulateMockApiCall, simulateFieldInitApi |
 | `frontend/src/utils/pdeOpsApplier.ts` | PdeOp, PdeHighlights, validatePdeSchema, computeHighlights, diffPdeSchema, syncChildFieldsFromParent, applyPdeOps |
+| `frontend/src/utils/previewRuntime.ts` | evaluateComputeExpression, validateFieldValue, filterMockRows |
 | `frontend/src/utils/reusableFields.ts` | ReusableFieldPreset, listReusablePresets, saveReusablePreset, deleteReusablePreset |
+| `frontend/src/utils/schemaDiff.ts` | MetaDiffItem, FieldDiffItem, BlockDiffItem, WorkflowNodeDiffItem, SchemaDiffResult, computeSchemaDiff |
 | `frontend/src/utils/schemaVersionDiff.ts` | DiffPatchItem, LineDiffRow, SchemaDiffReport, computeLineDiff, diffPageSchemas, applySelectedPatches |
 | `frontend/src/views/PdeStudioView.vue` | PdeStudioView |
 | `frontend/src/views/SqlFieldImportView.vue` | SqlFieldImportView |
 | `frontend/src/views/VisionImportView.vue` | VisionImportView |
+| `frontend/src/vite-env.d.ts` | - |

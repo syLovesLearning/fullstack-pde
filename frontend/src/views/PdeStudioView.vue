@@ -193,7 +193,7 @@ import PageMetaPanel from '../components/panels/PageMetaPanel.vue'
 import WorkflowConfigPanel from '../components/panels/WorkflowConfigPanel.vue'
 import { BLOCK_TEMPLATES, createBlockFromTemplate } from '../data/blockTemplates'
 import { defaultPages } from '../data/defaultPages'
-import type { BlockType, PageKind, PdeProjectItem, PdeSchema, PdeVersionItem } from '../types/pde'
+import type { BlockType, PageKind, PdeBlock, PdeProjectItem, PdeSchema, PdeVersionItem } from '../types/pde'
 import { exportStandaloneHtml } from '../utils/htmlExporter'
 import { applyPdeOps, syncChildFieldsFromParent, type PdeHighlights } from '../utils/pdeOpsApplier'
 

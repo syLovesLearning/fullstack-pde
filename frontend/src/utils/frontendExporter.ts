@@ -693,7 +693,7 @@ ${items}
             label: '查看',
             variant: 'default',
             interaction: '查看详情',
-            actionConfig: { ...editModalAct.actionConfig, pageMode: 'view' },
+            actionConfig: { ...editModalAct.actionConfig!, pageMode: 'view' },
           },
           ...rawRowActions,
         ]

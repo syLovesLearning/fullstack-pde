@@ -1,0 +1,23 @@
+{
+  "hooks": {
+    "enabled": true,
+    "events": {
+      "UserPromptSubmit": [
+        {
+          "hooks": [
+            {
+              "type": "process",
+              "command": "python",
+              "enabled": true,
+              "args": [
+                "e:\\code\\Ai study\\day-12-4\\fullstack-pde\\scripts\\poll_task.py",
+                "--hook"
+              ],
+              "timeoutMs": 60000
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
