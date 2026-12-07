@@ -10,7 +10,7 @@ max_files: 4
 
 # 009b2：前端核心纯函数引擎 Vitest 单测与 verify.py 统一门禁接入
 
-- **状态**：Approved  
+- **状态**：Done  
 - **分支**：`feat/009b2-frontend-vitest-and-verify-gate`  
 - **优先级**：P1
 
