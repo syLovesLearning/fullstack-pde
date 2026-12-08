@@ -170,4 +170,11 @@ describe('frontendExporter & backendExporter', () => {
     expect(stubKeys).toContain('_service_stubs/order_center_service.py');
     expect(keys.some((k) => k.endsWith('.logic.ts'))).toBe(false);
   });
+
+  it('generateSafeIncrementalBundle 兼容 Form 区块数值型 props.columns', () => {
+    const page = basePage();
+    page.blocks.push({ id: 'blk_form', type: 'Form', title: '详情表单', grid: { x: 0, y: 1, w: 12, h: 4 }, props: { columns: 2, formFields: ['title'] } } as any);
+    const { safeFiles } = generateSafeIncrementalBundle([page]);
+    expect(Object.keys(safeFiles)).toContain('src/views/order_center/order_center.generated.vue');
+  });
 });

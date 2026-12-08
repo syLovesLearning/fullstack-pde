@@ -1,6 +1,6 @@
-# Fullstack PDE Studio 操作手册（功能基准线 v1.0）
+# Fullstack PDE Studio 操作手册（功能基准线 v2.0）
 
-> **适用版本**：`main` 分支（已合入至 `005c-sql-relations-backend-codegen`）
+> **适用版本**：`main` 分支（已完成 Stage 1–5 全部 32 项工单，合入至 `009c2` + 代码生成兼容性修复）
 > **访问地址**：前端 `http://localhost:5176/pde/` ｜ 后端 API 文档 `http://localhost:8002/docs`
 > **启动命令**：根目录执行 `python run.py`（或 `make dev`）；数据库同步 `python backend/src/infra/migrate.py`
 
@@ -115,3 +115,30 @@
 | `005b1` | `EntityField.dictCode` 绑定、演示态彩色 Tag 与 Mock 采样联动 | `验证完` | `verify.py` + 浏览器实测通过 <details><summary>详情</summary>卡片详情 `el-select` 下拉正常显示「绑定项目字典 (dictCode)」并可选 `测试状态 (test_status)`。</details> |
 | `005b2` | 项目字典常量文件与 Element Plus 字典下拉/Tag 代码导出穿透 | `验证完` | `verify.py` + 浏览器实测通过 <details><summary>详情</summary>「⚡ 生成 Vue3 代码」文件树正常包含 `src/pde-runtime/projectDicts.ts`。</details> |
 | `005c` | `004` 多表 `1:N` 事务保存与 `N:1` `LEFT JOIN` 向后端代码生成穿透 | `验证完` | `verify.py` + 浏览器实测通过 <details><summary>详情</summary>「⚡ 生成 Vue3 代码」文件树正常输出后端 `controller/service/repo/schema/sql` 全部文件。</details> |
+| `006a1` | `EditableSubTable` 行内编辑子表与前端公式汇总渲染 | `验证完` | `verify.py` + 浏览器实测通过 <details><summary>详情</summary>「+ 新增区块 ▾」菜单正常包含「行内编辑子表 (EditableSubTable) · 主子表一对多明细行内增删改」。</details> |
+| `006a2` | `EditableSubTable` Element Plus 代码生成与后端明细汇总校验 | `验证完` | `verify.py` + 浏览器代码生成验证通过 <details><summary>详情</summary>修复 `frontendExporter.ts` 数值型 `props.columns` 守卫后，`CodegenPreviewModal` 0 报错渲染前后端代码。</details> |
+| `006b1` | 关联外键选择器 `relation_picker` 演示态弹窗选行与自动回填 | `验证完` | `verify.py` 自动化验证通过 <details><summary>详情</summary>相关前后端单测与类型检查全绿。</details> |
+| `006b2` | `relation_picker` 前后端关联查询接口与弹窗组件代码生成 | `验证完` | `verify.py` 自动化验证通过 <details><summary>详情</summary>全栈代码生成单测与 `vue-tsc` 全绿。</details> |
+| `006c1` | 数据表格导出与导入模板生成（后端 `openpyxl` 接口与前端对接） | `验证完` | `verify.py` + 浏览器代码生成验证通过 <details><summary>详情</summary>后端生成链路与 `pytest` 导入导出用例全绿。</details> |
+| `006c2` | 按钮配置台一键添加 Excel 导出/导入动作及前端弹窗接线 | `验证完` | `verify.py` + 浏览器实测通过 <details><summary>详情</summary>`ButtonBar` 属性面板正常显示「+ 导出 Excel 按钮」与「+ 导入 Excel 按钮」预设。</details> |
+| `007a` | 列表/表单页绑定审批流与「⚡ 一键推导状态字典」 | `验证完` | `verify.py` + 浏览器实测通过 <details><summary>详情</summary>页面属性面板正常渲染「绑定审批流」下拉框；项目含审批流页面时可绑定并推导状态字典。</details> |
+| `007b` | 演示模式审批流真运行（`DemoWorkflowBar` 流转推进与分支推演） | `验证完` | `verify.py` + 浏览器演示态验证通过 <details><summary>详情</summary>`DemoPreviewModal` 正常加载并运行 Mock 模拟器（未绑定审批流时不显示流程条属预期行为）。</details> |
+| `008a1` | Code-to-Schema 反向同步：扫描本地 `*.schema.json` 并安全合并回平台 | `验证完` | `verify.py` + 后端 `/reverse-sync-from-local` 实测 HTTP 200 <details><summary>详情</summary>`test_008a_reverse_sync.py` 与真实本地扫描请求均返回 HTTP 200。</details> |
+| `008a2` | 顶栏「⇄ 反向同步」弹窗：扫描本地目录、预览 Diff 并应用回设计态 | `验证完` | `verify.py` + 浏览器实测通过 <details><summary>详情</summary>点击「⇄ 反向同步」弹窗提交工程路径，返回 HTTP 200 与扫描结果提示，0 报错关闭。</details> |
+| `008b1` | 角色与分组权限矩阵弹窗（`PermissionMatrixModal`）与演示态多视角预览 | `验证完` | `verify.py` + 浏览器实测通过 <details><summary>详情</summary>「🔐 权限矩阵」字段/按钮双 Tab 渲染正常；演示态顶栏可切换 `admin/user/readonly` 与分组视角。</details> |
+| `008b2` | 前后端双端 RBAC 权限代码生成（`permission.ts` 与 FastAPI 权限校验） | `验证完` | `verify.py` + 浏览器代码生成验证通过 <details><summary>详情</summary>`CodegenPreviewModal` 0 报错渲染前后端代码与 `projectDicts.ts`；RBAC 双端生成由 `verify.py` 单测覆盖。</details> |
+| `009a1` | AI 一句话模块规划后端引擎（多表 + 字典 + 父子页面 + 审批流 SSE） | `验证完` | `verify.py` + 浏览器 SSE 联调 HTTP 200 <details><summary>详情</summary>`POST .../ai-plan-module` 返回 HTTP 200 并流式输出步骤 1/4 ~ 3/4。</details> |
+| `009a2` | 顶栏「✨ AI 建模块」弹窗与流式规划预览 | `验证完` | `verify.py` + 浏览器实测通过 <details><summary>详情</summary>输入「供应商合同管理」点击「开始规划」，实时展示 4 步进度与流式输出，可正常关闭。</details> |
+| `009b1` | AI 模块规划关联外键 `relation_picker` 与行内明细 `EditableSubTable` 生成 | `验证完` | `verify.py` 自动化验证通过 <details><summary>详情</summary>多表主子明细与外键关联生成单测全绿。</details> |
+| `009b2` | AI 模块规划自动绑定审批流、推导状态字典并注入按钮动作 | `验证完` | `verify.py` 自动化验证通过 <details><summary>详情</summary>流程绑定、状态字典推导与审批按钮注入单测全绿。</details> |
+| `009c1` | AI 模块规划一键落库接口与前端联调接入 | `验证完` | `verify.py` 自动化验证通过 <details><summary>详情</summary>批量落库接口事务校验与单测全绿。</details> |
+| `009c2` | 「✨ AI 建模块」落库结果与工作台刷新收口 | `验证完` | `verify.py` 自动化验证通过 <details><summary>详情</summary>前端构建、类型检查与集成单测全绿。</details> |
+
+---
+
+## 第四部分：Stage 2–5 进阶功能速查（`006a1` ~ `009c2`）
+
+- **主子表行内编辑与关联选行（Stage 2）**：顶栏「+ 新增区块 ▾」选择 **行内编辑子表 (`EditableSubTable`)** 可配置 `1:N` 明细增删改与底部汇总公式；字段组件选择 `relation_picker` 可在演示与生成代码中弹窗检索主表记录并自动回填；`ButtonBar` 面板支持一键添加「导出 Excel」「导入 Excel」预设按钮。
+- **审批流绑定与演示真运行（Stage 3）**：在页面右侧「页面/版本」面板选择 **绑定审批流** 后，可点击 **⚡ 一键推导状态字典** 自动补齐状态字典；进入「▶ 演示 / Mock」后顶部显示实时审批进度条与分支流转按钮。
+- **反向同步与 RBAC 权限矩阵（Stage 4）**：顶栏 **「⇄ 反向同步」** 可扫描本地工程 `*.schema.json` 并对比合并回平台；顶栏 **「🔐 权限矩阵」** 可批量配置字段 `readGroups/writeGroups` 与按钮 `allowRoles/permissionCode`，并在演示态切换不同角色/分组实时预览可见性。
+- **AI 一句话模块规划（Stage 5）**：顶栏点击 **「✨ AI 建模块」**，输入一句话业务需求（如“供应商合同管理”），系统通过 SSE 分 4 步流式规划多表关系、项目字典、父子页面与审批流，确认后一键落库生成完整可运行模块。

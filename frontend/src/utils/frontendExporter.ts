@@ -972,7 +972,8 @@ export function buildPageNodeBundle(page: PdeSchema, allPages: PdeSchema[]): Pag
     blocks.some((b) => {
       const btns = [...((b.props?.buttons || []) as ActionButtonItem[]), ...((b.props?.rowActions || []) as ActionButtonItem[])];
       if (btns.some((btn) => buildButtonPermissionAttr(btn) !== '')) return true;
-      if (((b.props?.columns || []) as string[]).some((c) => Boolean(fieldMap.get(c)?.permissions?.readGroups?.length))) return true;
+      const cols = Array.isArray(b.props?.columns) ? (b.props?.columns as string[]) : [];
+      if (cols.some((c) => Boolean(fieldMap.get(c)?.permissions?.readGroups?.length))) return true;
       if (b.type === 'TabGroup') return hasPermUi(((b.props?.tabs || []) as any[]).flatMap((tb) => tb.blocks || []));
       return false;
     });
