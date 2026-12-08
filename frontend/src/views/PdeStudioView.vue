@@ -23,6 +23,7 @@
       @committed="handleAiModuleCommitted"
     />
     <PageMenuSidebar
+      v-show="!leftSidebarCollapsed"
       :pages="pages"
       :active-page-id="activePageId"
       :highlight-page-ids="aiHighlights.pageIds"
@@ -41,6 +42,12 @@
     <div class="main-area">
       <header class="studio-topbar">
         <div class="left-info">
+          <button
+            class="sidebar-toggle-btn"
+            @click.stop="leftSidebarCollapsed = !leftSidebarCollapsed"
+          >
+            {{ leftSidebarCollapsed ? '» 页面树' : '« 收起' }}
+          </button>
           <select
             v-if="projects.length"
             class="proj-sel"
@@ -249,6 +256,7 @@ const handleSelectField = (fieldKey: string, blockId: string) => {
   focusSeq.value += 1
   activeTab.value = 'domain'
 }
+const leftSidebarCollapsed = ref(false)
 const showBlockPicker = ref(false)
 const showDemoModal = ref(false)
 const showCodegenModal = ref(false)
@@ -975,8 +983,10 @@ onMounted(bootstrap)
   overflow: hidden;
 }
 .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
-.studio-topbar { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #fff; border-bottom: 1px solid #e2e8f0; gap: 10px; flex-wrap: nowrap; min-height: 48px; }
+.studio-topbar { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #fff; border-bottom: 1px solid #e2e8f0; gap: 10px; flex-wrap: wrap; min-height: 48px; }
 .left-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.sidebar-toggle-btn { padding: 4px 8px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; cursor: pointer; font-size: 12px; flex-shrink: 0; white-space: nowrap; }
+.sidebar-toggle-btn:hover { background: #eff6ff; border-color: #93c5fd; }
 .proj-sel { padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; background: #f8fafc; flex-shrink: 0; max-width: 150px; }
 .page-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ver { padding: 2px 6px; background: #dbeafe; color: #1d4ed8; border-radius: 4px; font-size: 11px; flex-shrink: 0; }

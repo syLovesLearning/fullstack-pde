@@ -42,6 +42,7 @@ const activeJumpPageId = ref('')
 const token = ref('')
 const currentUser = ref<UserInfo | null>(null)
 const collapsedGroups = ref<Record<string, boolean>>({})
+const sidebarCollapsed = ref(false)
 const initError = ref('')
 const isDevMode = ref(true)
 const showAuthModal = ref(false)
@@ -151,10 +152,17 @@ onMounted(async () => {
 <template>
   <PasscodeGate v-if="!token" @authenticated="applyAuth" />
   <div v-else class="admin-layout">
-    <aside class="sidebar">
+    <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
       <div class="logo-box">
         <span class="logo-dot"></span>
         <strong>PDE 原型工作台</strong>
+        <button
+          class="sidebar-collapse-btn"
+          title="收起/展开导航"
+          @click="sidebarCollapsed = !sidebarCollapsed"
+        >
+          {{ sidebarCollapsed ? '▶' : '◀' }}
+        </button>
       </div>
       <div class="menu-scroll">
         <div v-for="(list, grp) in groupedMenus" :key="grp" class="menu-group">
@@ -168,10 +176,11 @@ onMounted(async () => {
               :key="m.menu_key"
               class="nav-item"
               :class="{ active: activeTab === m.menu_key }"
+              :title="m.title"
               @click="activeTab = m.menu_key"
             >
-              <span>{{ m.icon }}</span>
-              <span>{{ m.title }}</span>
+              <span class="nav-icon">{{ m.icon }}</span>
+              <span class="nav-text">{{ m.title }}</span>
             </button>
           </template>
         </div>
@@ -201,8 +210,13 @@ onMounted(async () => {
               <option v-for="r in ROLE_OPTIONS" :key="r.code" :value="r.code">{{ r.label }}</option>
             </select>
           </label>
-          <button class="btn btn-primary" @click="showAuthModal = true">登录/注册</button>
-          <button class="btn" @click="logout">退出</button>
+          <button v-if="!currentUser" class="btn btn-primary" @click="showAuthModal = true">
+            登录/注册
+          </button>
+          <template v-if="currentUser">
+            <button class="btn" @click="showAuthModal = true">切换账号</button>
+            <button class="btn" @click="logout">退出</button>
+          </template>
         </div>
       </header>
 
@@ -269,7 +283,16 @@ onMounted(async () => {
 
 <style scoped>
 .admin-layout { display: flex; min-height: 100vh; background: #f1f5f9; }
-.sidebar { width: 230px; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; flex-shrink: 0; }
+.sidebar { width: 230px; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; flex-shrink: 0; transition: width 0.2s ease; }
+.sidebar.collapsed { width: 64px; }
+.sidebar.collapsed .logo-box { padding: 16px 8px; }
+.sidebar.collapsed .logo-box strong { display: none; }
+.sidebar.collapsed .grp-title { display: none; }
+.sidebar.collapsed .nav-text { display: none; }
+.sidebar.collapsed .nav-item { justify-content: center; padding: 9px 4px; }
+.sidebar.collapsed .sidebar-foot { font-size: 10px; overflow: hidden; white-space: nowrap; }
+.sidebar-collapse-btn { margin-left: auto; width: 22px; height: 22px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid #334155; border-radius: 6px; background: #1e293b; color: #94a3b8; font-size: 10px; cursor: pointer; }
+.sidebar-collapse-btn:hover { background: #2563eb; border-color: #2563eb; color: #fff; }
 .logo-box { padding: 16px 18px; font-size: 15px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 8px; }
 .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: #38bdf8; }
 .menu-scroll { flex: 1; padding: 10px; overflow-y: auto; }
