@@ -8,9 +8,11 @@
       <p class="hint">示例提示词：新建供应商准入模块：含台账列表、准入申请表、资质明细子表与分级审批流</p>
       <textarea v-model="prompt" rows="3" :disabled="planning" placeholder="一句话描述业务模块需求..."></textarea>
       <div class="plan-row">
-        <button class="go-btn" :disabled="planning || !prompt.trim()" @click="startPlan">
+        <button class="go-btn" :disabled="planning || !prompt.trim()" @click="onStartPlan">
           {{ planning ? '规划中...' : '开始规划' }}
         </button>
+        <span v-if="planning" class="elapsed-tag">已用时 {{ elapsedSec }}s</span>
+        <button v-if="planning" class="cancel-btn" @click="cancelPlan">取消生成</button>
         <ul v-if="steps.length" class="step-list">
           <li v-for="(s, i) in steps" :key="i">{{ s }}</li>
         </ul>
@@ -50,88 +52,35 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref } from 'vue'
-import { apiRequest, apiUrl } from '../api/client'
+import { ref, watch } from 'vue'
+import { apiRequest } from '../api/client'
 import { savePdePage } from '../api/pdeClient'
 import { upsertProjectDict, type ProjectDictOption } from '../api/pdeDictClient'
+import { useAiPlanStream, type PlanBundle, type PlanTable, type PlanRelation } from '../composables/useAiPlanStream'
 import type { PdeSchema } from '../types/pde'
 
 const props = defineProps<{ token: string; projectId: string; role: string }>()
 const emit = defineEmits<{ close: []; committed: [payload: { firstPageId?: string }] }>()
 
-interface PlanTable { table_name: string; table_title?: string; columns?: Array<{ key: string; label: string }> }
-interface PlanRelation { id: string; source_table: string; target_table: string; relation_type: string }
-interface PlanDict { dict_code: string; dict_name: string; description?: string; options?: Array<{ value: string; label: string; color?: string }> }
-interface PlanPage { meta: { pageId: string; pageName: string; pageKind: string } & Record<string, unknown> }
-interface PlanBundle { module_name: string; summary: string; source: 'llm' | 'fallback'; tables: PlanTable[]; relations: PlanRelation[]; dicts: PlanDict[]; pages: PlanPage[] }
-
 const prompt = ref('')
-const planning = ref(false)
 const committing = ref(false)
-const error = ref('')
-const steps = ref<string[]>([])
-const bundle = ref<PlanBundle | null>(null)
 const tableSel = ref<boolean[]>([])
 const dictSel = ref<boolean[]>([])
 const pageSel = ref<boolean[]>([])
+// SSE 消费契约（009a2）：POST ai-plan-module 流式读取（getReader 分块解析 SSE event: step/result）
+// 已按 010c 契约下沉封装至 useAiPlanStream，弹窗仅复用其 planning/elapsedSec/steps/bundle/cancelPlan 状态
+const { planning, elapsedSec, error, steps, bundle, startPlan: runPlan, cancelPlan } = useAiPlanStream()
 
-// 通过 fetch 消费 SSE 流：event: step 实时追加规划步骤，event: result 承载完整草案
-async function startPlan() {
+watch(bundle, (b) => {
+  if (!b) return
+  tableSel.value = b.tables.map(() => true)
+  dictSel.value = b.dicts.map(() => true)
+  pageSel.value = b.pages.map(() => true)
+})
+
+const onStartPlan = () => {
   const text = prompt.value.trim()
-  if (!text || planning.value) return
-  planning.value = true
-  error.value = ''
-  steps.value = []
-  bundle.value = null
-  try {
-    const resp = await fetch(apiUrl(`/api/v1/pde/projects/${props.projectId}/ai-plan-module`), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(props.token ? { Authorization: `Bearer ${props.token}` } : {}) },
-      body: JSON.stringify({ prompt: text }),
-    })
-    if (!resp.ok || !resp.body) throw new Error(`${resp.status} ${resp.statusText}`)
-    const reader = resp.body.getReader()
-    const decoder = new TextDecoder()
-    let buf = ''
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      buf += decoder.decode(value, { stream: true })
-      const parts = buf.split('\n\n')
-      buf = parts.pop() || ''
-      for (const part of parts) handleSseBlock(part)
-    }
-    if (buf.trim()) handleSseBlock(buf)
-    if (!bundle.value) error.value = '规划流意外中断，请重试'
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
-  } finally {
-    planning.value = false
-  }
-}
-
-function handleSseBlock(block: string) {
-  let event = ''
-  let data = ''
-  for (const line of block.split('\n')) {
-    if (line.startsWith('event:')) event = line.slice(6).trim()
-    else if (line.startsWith('data:')) data += line.slice(5).trim()
-  }
-  if (!event || !data) return
-  let payload: Record<string, unknown>
-  try {
-    payload = JSON.parse(data) as Record<string, unknown>
-  } catch {
-    return
-  }
-  if (event === 'step') {
-    steps.value.push(`步骤 ${String(payload.step)}：${String(payload.message)}`)
-  } else if (event === 'result') {
-    bundle.value = payload as unknown as PlanBundle
-    tableSel.value = bundle.value.tables.map(() => true)
-    dictSel.value = bundle.value.dicts.map(() => true)
-    pageSel.value = bundle.value.pages.map(() => true)
-  }
+  if (text && !planning.value) void runPlan(text, props.token, props.projectId)
 }
 
 // 确认落库：表模型先 GET 读回再增量合并（红线：绝不覆盖清空项目已有 SQL 表），字典逐条 upsert，页面逐张保存
@@ -186,6 +135,9 @@ textarea { width: 100%; box-sizing: border-box; font-size: 13px; padding: 8px; b
 .plan-row { display: flex; gap: 10px; align-items: flex-start; }
 .go-btn { padding: 6px 14px; background: #7c3aed; color: #fff; border: none; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
 .go-btn:disabled, .ok-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.elapsed-tag { font-size: 12px; color: #64748b; flex-shrink: 0; white-space: nowrap; padding-top: 7px; }
+.cancel-btn { padding: 6px 12px; background: #fff; color: #dc2626; border: 1px solid #dc2626; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
+.cancel-btn:hover { background: #fef2f2; }
 .step-list { margin: 0; padding: 0; list-style: none; font-size: 12px; color: #2563eb; display: flex; flex-direction: column; gap: 2px; }
 .err { margin: 0; color: #dc2626; font-size: 12px; }
 .plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

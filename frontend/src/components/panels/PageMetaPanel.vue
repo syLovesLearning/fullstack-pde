@@ -31,10 +31,14 @@
     </div>
     <button class="bump-btn" @click="bumpVersion">递增版本 (+0.0.1)</button>
     <button
-      v-if="schema.meta.pageKind !== 'flow' && schema.meta.boundWorkflowPageId && role !== 'readonly'"
+      v-if="schema.meta.pageKind !== 'flow'"
       class="bump-btn sync-btn"
-      @click="emit('sync-workflow-status')"
+      :disabled="!schema.meta.boundWorkflowPageId"
+      @click="onSyncStatus"
     >⚡ 一键推导状态字典</button>
+    <p v-if="schema.meta.pageKind !== 'flow' && !schema.meta.boundWorkflowPageId" class="workflow-hint">
+      请先在页面树新建并绑定审批流页面，方可使用状态字典推导
+    </p>
   </div>
 </template>
 
@@ -83,6 +87,9 @@ const onBoundWorkflowChange = (e: Event) => {
   }
 };
 
+// 未绑定审批流时按钮置灰引导；仅可写角色可触发状态字典推导
+const onSyncStatus = () => { if (props.role !== 'readonly') emit('sync-workflow-status'); };
+
 const bumpVersion = () => {
   const parts = props.schema.meta.version.split('.').map(Number);
   if (parts.length === 3 && !parts.some(isNaN)) { parts[2] += 1; props.schema.meta.version = parts.join('.'); }
@@ -97,4 +104,6 @@ const bumpVersion = () => {
 input, select, textarea { width: 100%; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; font-family: inherit; }
 .bump-btn { padding: 6px; background: #0f172a; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
 .sync-btn { background: #2563eb; }
+.bump-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.workflow-hint { margin: 0; font-size: 11px; color: #94a3b8; line-height: 1.4; }
 </style>

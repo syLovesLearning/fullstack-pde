@@ -77,6 +77,7 @@
 | `frontend/src/components/StudioErrorBoundary.vue` | StudioErrorBoundary |
 | `frontend/src/components/VersionDiffBody.vue` | VersionDiffBody |
 | `frontend/src/components/VersionDiffModal.vue` | VersionDiffModal |
+| `frontend/src/composables/useAiPlanStream.ts` | PlanTable, PlanRelation, PlanDict, PlanPage, PlanBundle, useAiPlanStream |
 | `frontend/src/data/blockTemplates.ts` | BlockTemplateItem, BLOCK_TEMPLATES, createBlockFromTemplate |
 | `frontend/src/data/buttonPresets.ts` | ButtonPresetTpl, BUTTON_PRESETS |
 | `frontend/src/data/defaultPages.ts` | defaultPages |
