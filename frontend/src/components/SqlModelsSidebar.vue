@@ -76,11 +76,14 @@ const ddlText = ref('');
 const showRel = ref(false);
 const relForm = ref({ source_table: '', relation_type: 'N:1', target_table: '', source_field: 'id', target_field: 'id', display_field: '' });
 
+// 非 UUID 占位项目 ID（如 proj_pde_demo）请求 /models 会产生 HTTP 422 噪音，先本地守卫
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const flash = (msg: string) => { toast.value = msg; setTimeout(() => { if (toast.value === msg) toast.value = ''; }, 2200); };
 const colKeys = (name: string) => tables.value.find((t) => t.table_name === name)?.columns.map((c) => c.key) || [];
 
 async function load() {
-  if (!props.projectId) return;
+  if (!UUID_RE.test(props.projectId || '')) { tables.value = []; relations.value = []; return; }
   try {
     const data = await apiRequest<{ tables: SqlTableDef[]; relations: SqlRelationDef[] }>(
       `/api/v1/pde/projects/${props.projectId}/models`, { token: props.token },
@@ -91,6 +94,7 @@ async function load() {
 }
 
 async function save() {
+  if (!UUID_RE.test(props.projectId || '')) return;
   try {
     await apiRequest(`/api/v1/pde/projects/${props.projectId}/models`, { method: 'PUT', token: props.token, body: { tables: tables.value, relations: relations.value } });
     flash('表库已保存');
