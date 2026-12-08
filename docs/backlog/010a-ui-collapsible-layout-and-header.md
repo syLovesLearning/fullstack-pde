@@ -9,7 +9,7 @@ max_files: 3
 ---
 # 010a-ui-collapsible-layout-and-header
 
-- **状态**：InReview
+- **状态**：Done
 - **提出日期**：2026-12-08
 - **责任分工**：规约 / 考卷 / Review = Gemini ｜ 编码 / 单测 / `verify.py` = ZCode
 
