@@ -38,4 +38,4 @@
 | `009c2-refactor-demo-modal-split.md` | Done | 009c2-refactor-demo-modal-split（拆分 DemoPreviewModal.vue 超 200 行模块） |
 | `010a-ui-collapsible-layout-and-header.md` | Done | 010a-ui-collapsible-layout-and-header（外层导航/内层页面树可折叠 + 已登录 Header 精简 + 防横向溢出） |
 | `010b-studio-topbar-grouping-and-error-boundary.md` | Done | 010b-studio-topbar-grouping-and-error-boundary（顶栏工程工具下拉收口 + StudioErrorBoundary 局部异常隔离） |
-| `010c-ui-guides-uuid-guard-and-ai-timer.md` | Approved | 010c-ui-guides-uuid-guard-and-ai-timer（审批流引导提示 + UUID 守卫防 422 + AI 规划计时与取消） |
+| `010c-ui-guides-uuid-guard-and-ai-timer.md` | Done | 010c-ui-guides-uuid-guard-and-ai-timer（审批流引导提示 + UUID 守卫防 422 + AI 规划计时与取消） |
