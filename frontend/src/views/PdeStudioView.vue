@@ -1,27 +1,29 @@
 <template>
   <div class="pde-studio" @click="showBlockPicker = false">
-    <DemoPreviewModal v-if="showDemoModal" :current-page="currentPage" :all-pages="pages" :project-dicts="projectDicts" :role="role" @close="showDemoModal = false" @sync-mock-data="handleSyncMockData" />
-    <CodegenPreviewModal v-if="showCodegenModal" :token="token" :current-page="currentPage" :all-pages="pages" :project-dicts="projectDicts" @close="showCodegenModal = false" />
-    <VersionDiffModal v-if="showVersionModal" :current-page="currentPage" :all-pages="pages" :versions="versions" :role="role" @close="showVersionModal = false" @create-snapshot="handleCreateSnapshot" @rollback="handleRollback" @apply-patched-schema="handleApplyPatchedSchema" />
-    <ReverseSyncModal
-      v-if="showReverseSyncModal"
-      :token="token"
-      :current-page="currentPage"
-      :all-pages="pages"
-      :role="role"
-      @close="showReverseSyncModal = false"
-      @hooks-loaded="handleHooksLoaded"
-      @apply-local-schema="handleApplyLocalSchema"
-    />
-    <PermissionMatrixModal v-if="showPermMatrixModal" :page="currentPage" :role="role" @close="showPermMatrixModal = false" />
-    <AiModulePlannerModal
-      v-if="showAiPlannerModal"
-      :token="token"
-      :project-id="currentProjectId"
-      :role="role"
-      @close="showAiPlannerModal = false"
-      @committed="handleAiModuleCommitted"
-    />
+    <StudioErrorBoundary>
+      <DemoPreviewModal v-if="showDemoModal" :current-page="currentPage" :all-pages="pages" :project-dicts="projectDicts" :role="role" @close="showDemoModal = false" @sync-mock-data="handleSyncMockData" />
+      <CodegenPreviewModal v-if="showCodegenModal" :token="token" :current-page="currentPage" :all-pages="pages" :project-dicts="projectDicts" @close="showCodegenModal = false" />
+      <VersionDiffModal v-if="showVersionModal" :current-page="currentPage" :all-pages="pages" :versions="versions" :role="role" @close="showVersionModal = false" @create-snapshot="handleCreateSnapshot" @rollback="handleRollback" @apply-patched-schema="handleApplyPatchedSchema" />
+      <ReverseSyncModal
+        v-if="showReverseSyncModal"
+        :token="token"
+        :current-page="currentPage"
+        :all-pages="pages"
+        :role="role"
+        @close="showReverseSyncModal = false"
+        @hooks-loaded="handleHooksLoaded"
+        @apply-local-schema="handleApplyLocalSchema"
+      />
+      <PermissionMatrixModal v-if="showPermMatrixModal" :page="currentPage" :role="role" @close="showPermMatrixModal = false" />
+      <AiModulePlannerModal
+        v-if="showAiPlannerModal"
+        :token="token"
+        :project-id="currentProjectId"
+        :role="role"
+        @close="showAiPlannerModal = false"
+        @committed="handleAiModuleCommitted"
+      />
+    </StudioErrorBoundary>
     <PageMenuSidebar
       v-show="!leftSidebarCollapsed"
       :pages="pages"
@@ -39,7 +41,7 @@
       @generated-page="handleGeneratedRelationPage"
     />
 
-    <div class="main-area">
+    <div class="main-area" @click="showToolsMenu = false">
       <header class="studio-topbar">
         <div class="left-info">
           <button
@@ -78,22 +80,27 @@
               </div>
             </div>
           </div>
+          <button v-if="role !== 'readonly'" @click="showAiPlannerModal = true">✨ AI 建模块</button>
           <button v-if="hasHighlights" class="confirm-hl-btn" @click="clearHighlights()">✓ 确认 AI 改动</button>
           <button v-if="role !== 'readonly'" :disabled="saving" @click="saveCurrentPage()">
             保存页面
           </button>
-          <button @click="showVersionModal = true">🕒 版本 / Diff ({{ versions.length }})</button>
-          <button @click="showPermMatrixModal = true">🔐 权限矩阵</button>
           <button class="demo-launch-btn" @click="showDemoModal = true">▶ 演示 / Mock</button>
           <button class="codegen-launch-btn" @click="showCodegenModal = true">⚡ 生成 Vue3 代码</button>
-          <button v-if="role !== 'readonly'" @click="showReverseSyncModal = true">⇄ 反向同步</button>
-          <button v-if="role !== 'readonly'" @click="showAiPlannerModal = true">✨ AI 建模块</button>
-          <button class="primary" @click="exportStandaloneHtml(currentPage)">导出 HTML</button>
+          <div class="tools-dropdown-wrap" @click.stop>
+            <button class="tools-toggle-btn" @click.stop="showToolsMenu = !showToolsMenu">工程工具 ▾</button>
+            <div v-if="showToolsMenu" class="tools-menu">
+              <button class="tools-item" @click="showVersionModal = true; showToolsMenu = false">🕒 版本 / Diff ({{ versions.length }})</button>
+              <button class="tools-item" @click="showPermMatrixModal = true; showToolsMenu = false">🔐 权限矩阵</button>
+              <button v-if="role !== 'readonly'" class="tools-item" @click="showReverseSyncModal = true; showToolsMenu = false">⇄ 反向同步</button>
+              <button class="tools-item" @click="exportStandaloneHtml(currentPage); showToolsMenu = false">导出 HTML</button>
+            </div>
+          </div>
         </div>
       </header>
 
       <div class="work-split">
-        <section class="canvas-col" @click="showBlockPicker = false">
+        <section class="canvas-col" @click="showBlockPicker = false; showToolsMenu = false">
           <div class="canvas-scroll">
             <FlowCanvas
               v-if="currentPage.meta.pageKind === 'flow'"
@@ -220,6 +227,7 @@ import AiChatDrawer, { type AiChatLogItem } from '../components/AiChatDrawer.vue
 import FlowCanvas from '../components/FlowCanvas.vue'
 import PageMenuSidebar from '../components/PageMenuSidebar.vue'
 import ScreenCanvas from '../components/ScreenCanvas.vue'
+import StudioErrorBoundary from '../components/StudioErrorBoundary.vue'
 import BlockConfigPanel from '../components/panels/BlockConfigPanel.vue'
 import DomainModelPanel from '../components/panels/DomainModelPanel.vue'
 import PageMetaPanel from '../components/panels/PageMetaPanel.vue'
@@ -258,6 +266,7 @@ const handleSelectField = (fieldKey: string, blockId: string) => {
 }
 const leftSidebarCollapsed = ref(false)
 const showBlockPicker = ref(false)
+const showToolsMenu = ref(false)
 const showDemoModal = ref(false)
 const showCodegenModal = ref(false)
 const showVersionModal = ref(false)
@@ -1005,6 +1014,10 @@ onMounted(bootstrap)
 .picker-item:hover { background: #eff6ff; }
 .picker-item strong { font-size: 12px; color: #0f172a; }
 .picker-item span { font-size: 11px; color: #64748b; }
+.tools-dropdown-wrap { position: relative; display: inline-block; }
+.tools-menu { position: absolute; right: 0; top: 34px; width: 200px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12); z-index: 40; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.tools-menu button { text-align: left; padding: 8px 10px; border: none; background: transparent; border-radius: 6px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.tools-menu button:hover { background: #eff6ff; }
 .work-split { display: flex; flex: 1; overflow: hidden; min-height: 0; }
 .canvas-col { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 .canvas-scroll { flex: 1; padding: 14px; overflow: auto; background: #f8fafc; }

@@ -74,6 +74,7 @@
 | `frontend/src/components/ReverseSyncModal.vue` | ReverseSyncModal |
 | `frontend/src/components/ScreenCanvas.vue` | ScreenCanvas |
 | `frontend/src/components/SqlModelsSidebar.vue` | SqlModelsSidebar |
+| `frontend/src/components/StudioErrorBoundary.vue` | StudioErrorBoundary |
 | `frontend/src/components/VersionDiffBody.vue` | VersionDiffBody |
 | `frontend/src/components/VersionDiffModal.vue` | VersionDiffModal |
 | `frontend/src/data/blockTemplates.ts` | BlockTemplateItem, BLOCK_TEMPLATES, createBlockFromTemplate |
